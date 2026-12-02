@@ -43,7 +43,7 @@ jobs:
 
       # 4. Docker 실행 확인
       - name: Check Docker
-        shell: pwsh
+        shell: powershell
         run: |
           docker version
           docker compose version
