@@ -1,0 +1,11 @@
+@host = http://localhost:8102
+@couponId = 11111111-1111-1111-1111-111111111101
+
+### 쿠폰 상세 조회
+GET {{host}}/api/v1/coupons/{{couponId}}
+
+### 쿠폰 상세 조회 - 없는 쿠폰 (404)
+GET {{host}}/api/v1/coupons/99999999-9999-9999-9999-999999999999
+
+### 쿠폰 상세 조회 - UUID 형식 오류 (400)
+GET {{host}}/api/v1/coupons/not-a-uuid
