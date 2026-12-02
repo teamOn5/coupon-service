@@ -22,6 +22,7 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -85,6 +86,18 @@ class CouponControllerTest {
         .mapToObj(i -> UUID.randomUUID().toString())
         .collect(Collectors.joining(","));
 
+    mockMvc.perform(get("/api/v1/coupons").param("couponIds", couponIds))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("COMMON4000"));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "11111111-1111-1111-1111-111111111101,",
+      "11111111-1111-1111-1111-111111111101,,11111111-1111-1111-1111-111111111102",
+      ","
+  })
+  void 쿠폰_ID_목록에_빈_값이_있으면_400을_반환한다(String couponIds) throws Exception {
     mockMvc.perform(get("/api/v1/coupons").param("couponIds", couponIds))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("COMMON4000"));
