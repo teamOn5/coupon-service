@@ -11,7 +11,8 @@ public enum CouponErrorCode implements ErrorCode {
       "정액 할인은 할인 금액을, 정률 할인은 0 초과 100 이하의 할인율을 입력해야 합니다."
           + " 금액은 정수 10자리, 소수 2자리 이내여야 합니다."),
   INVALID_MINIMUM_ORDER_AMOUNT("COUPON4003", HttpStatus.BAD_REQUEST,
-      "최소 주문 금액은 0 이상이고 정수 10자리, 소수 2자리 이내여야 합니다.");
+      "최소 주문 금액은 0 이상이고 정수 10자리, 소수 2자리 이내여야 합니다."),
+  COUPON_NOT_FOUND("COUPON4040", HttpStatus.NOT_FOUND, "쿠폰을 찾을 수 없습니다.");
 
   private final String code;
   private final HttpStatus httpStatus;
