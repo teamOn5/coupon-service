@@ -67,9 +67,22 @@ class CouponTest {
 
   @ParameterizedTest
   @MethodSource("invalidMinimumOrderAmounts")
-  void 최소_주문_금액이_없거나_음수이면_예외가_발생한다(BigDecimal minimumOrderAmount) {
+  void 최소_주문_금액이_음수이거나_자릿수를_넘으면_예외가_발생한다(BigDecimal minimumOrderAmount) {
     assertErrorCode(() -> Coupon.create(NAME, null, DiscountType.FIXED, AMOUNT, null, null,
         minimumOrderAmount), CouponErrorCode.INVALID_MINIMUM_ORDER_AMOUNT);
+  }
+
+  @Test
+  void 최소_주문_금액_없이_생성하면_0으로_설정된다() {
+    Coupon coupon = Coupon.create(NAME, null, DiscountType.FIXED, AMOUNT, null, null, null);
+
+    assertThat(coupon.getMinimumOrderAmount()).isEqualByComparingTo(BigDecimal.ZERO);
+  }
+
+  @Test
+  void 최소_주문_금액_없이_복원하면_예외가_발생한다() {
+    assertErrorCode(() -> Coupon.restore(1L, UUID.randomUUID(), NAME, null, DiscountType.FIXED,
+        AMOUNT, null, null, null, null, null), CouponErrorCode.INVALID_MINIMUM_ORDER_AMOUNT);
   }
 
   @Test
@@ -133,8 +146,8 @@ class CouponTest {
   }
 
   private static Stream<Arguments> invalidMinimumOrderAmounts() {
-    return Stream.of(Arguments.of((BigDecimal) null), Arguments.of(new BigDecimal("-1")),
-        Arguments.of(new BigDecimal("0.001")), Arguments.of(new BigDecimal("10000000000")));
+    return Stream.of(Arguments.of(new BigDecimal("-1")), Arguments.of(new BigDecimal("0.001")),
+        Arguments.of(new BigDecimal("10000000000")));
   }
 
   private void assertErrorCode(Runnable action, CouponErrorCode errorCode) {

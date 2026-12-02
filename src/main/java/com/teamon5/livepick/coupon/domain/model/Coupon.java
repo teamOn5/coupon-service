@@ -44,7 +44,7 @@ public class Coupon {
       BigDecimal minimumOrderAmount) {
     return new Coupon(UUID.randomUUID(), name, description,
         new Discount(discountType, discountAmount, discountRate, maxDiscountAmount),
-        minimumOrderAmount);
+        minimumOrderAmount == null ? BigDecimal.ZERO : minimumOrderAmount);
   }
 
   public static Coupon restore(Long id, UUID couponUuid, String name, String description,

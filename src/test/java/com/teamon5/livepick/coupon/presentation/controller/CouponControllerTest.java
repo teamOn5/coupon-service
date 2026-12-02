@@ -193,7 +193,7 @@ class CouponControllerTest {
   }
 
   @Test
-  void 최소_주문_금액을_보내지_않으면_0으로_생성한다() throws Exception {
+  void 최소_주문_금액을_보내지_않으면_값_없이_서비스에_전달한다() throws Exception {
     given(couponCommandService.createCoupon(any(CouponCreateCommand.class))).willReturn(
         new CouponResult(UUID.randomUUID(), "정액 쿠폰", null, DiscountType.FIXED,
             new BigDecimal("3000.00"), null, null, new BigDecimal("0.00"), NOW, NOW));
@@ -206,7 +206,7 @@ class CouponControllerTest {
     ArgumentCaptor<CouponCreateCommand> captor =
         ArgumentCaptor.forClass(CouponCreateCommand.class);
     verify(couponCommandService).createCoupon(captor.capture());
-    assertThat(captor.getValue().minimumOrderAmount()).isEqualTo(BigDecimal.ZERO);
+    assertThat(captor.getValue().minimumOrderAmount()).isNull();
   }
 
   @ParameterizedTest
@@ -218,7 +218,15 @@ class CouponControllerTest {
       "{\"couponName\": \"정률 쿠폰\", \"discountType\": \"PERCENT\", \"discountRate\": 100.01}",
       "{\"couponName\": \"정률 쿠폰\", \"discountType\": \"PERCENT\", \"discountRate\": 0}",
       "{\"couponName\": \"정액 쿠폰\", \"discountType\": \"FIXED\", \"discountAmount\": 3000,"
-          + " \"minimumOrderAmount\": -1}"
+          + " \"minimumOrderAmount\": -1}",
+      "{\"couponName\": \"정액 쿠폰\", \"discountType\": \"FIXED\","
+          + " \"discountAmount\": 99999999999999999999}",
+      "{\"couponName\": \"정액 쿠폰\", \"discountType\": \"FIXED\", \"discountAmount\": 0.001}",
+      "{\"couponName\": \"정률 쿠폰\", \"discountType\": \"PERCENT\", \"discountRate\": 10.001}",
+      "{\"couponName\": \"정률 쿠폰\", \"discountType\": \"PERCENT\", \"discountRate\": 10,"
+          + " \"maxDiscountAmount\": 10000000000}",
+      "{\"couponName\": \"정액 쿠폰\", \"discountType\": \"FIXED\", \"discountAmount\": 3000,"
+          + " \"minimumOrderAmount\": 0.001}"
   })
   void 요청_값이_검증에_실패하면_400을_반환한다(String body) throws Exception {
     mockMvc.perform(post("/api/v1/coupons").contentType(MediaType.APPLICATION_JSON).content(body))

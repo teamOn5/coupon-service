@@ -49,29 +49,32 @@ class CouponCommandServiceConcurrencyTest {
   }
 
   @Test
-  void 같은_내용의_쿠폰을_동시에_생성하면_요청_수만큼_서로_다른_UUID로_저장된다() throws Exception {
+  void 같은_내용의_쿠폰을_동시에_생성해도_요청이_누락_없이_모두_저장된다() throws Exception {
     CouponCreateCommand command = new CouponCreateCommand("동시 생성 쿠폰", null,
         DiscountType.FIXED, new BigDecimal("3000"), null, null, BigDecimal.ZERO);
     ExecutorService executor = Executors.newFixedThreadPool(REQUEST_COUNT);
     CountDownLatch ready = new CountDownLatch(REQUEST_COUNT);
     CountDownLatch start = new CountDownLatch(1);
     List<Future<CouponResult>> futures = new ArrayList<>();
-
-    for (int i = 0; i < REQUEST_COUNT; i++) {
-      futures.add(executor.submit(() -> {
-        ready.countDown();
-        start.await();
-        return couponCommandService.createCoupon(command);
-      }));
-    }
-    ready.await(10, TimeUnit.SECONDS);
-    start.countDown();
-
     List<UUID> returnedUuids = new ArrayList<>();
-    for (Future<CouponResult> future : futures) {
-      returnedUuids.add(future.get(30, TimeUnit.SECONDS).couponUuid());
+
+    try {
+      for (int i = 0; i < REQUEST_COUNT; i++) {
+        futures.add(executor.submit(() -> {
+          ready.countDown();
+          start.await();
+          return couponCommandService.createCoupon(command);
+        }));
+      }
+      assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+      start.countDown();
+
+      for (Future<CouponResult> future : futures) {
+        returnedUuids.add(future.get(30, TimeUnit.SECONDS).couponUuid());
+      }
+    } finally {
+      executor.shutdownNow();
     }
-    executor.shutdown();
 
     List<CouponEntity> saved = couponJpaRepository.findAll();
     assertThat(saved).hasSize(REQUEST_COUNT);

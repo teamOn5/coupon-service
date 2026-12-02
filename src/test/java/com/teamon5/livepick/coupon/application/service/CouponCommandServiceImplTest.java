@@ -17,7 +17,11 @@ import com.teamon5.livepick.coupon.domain.model.Coupon;
 import com.teamon5.livepick.coupon.domain.repository.CouponRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 
 class CouponCommandServiceImplTest {
@@ -48,23 +52,31 @@ class CouponCommandServiceImplTest {
     Coupon saved = captor.getValue();
     assertThat(saved.getName()).isEqualTo("겨울 니트 20% 할인");
     assertThat(saved.getDiscountType()).isEqualTo(DiscountType.PERCENT);
-    assertThat(saved.getDiscountRate()).isEqualTo(new BigDecimal("20"));
-    assertThat(saved.getMaxDiscountAmount()).isEqualTo(new BigDecimal("5000"));
-    assertThat(saved.getMinimumOrderAmount()).isEqualTo(new BigDecimal("30000"));
+    assertThat(saved.getDiscountRate()).isEqualByComparingTo("20");
+    assertThat(saved.getMaxDiscountAmount()).isEqualByComparingTo("5000");
+    assertThat(saved.getMinimumOrderAmount()).isEqualByComparingTo("30000");
     assertThat(result.couponUuid()).isEqualTo(saved.getCouponUuid());
     assertThat(result.createdAt()).isEqualTo(NOW);
     assertThat(result.updatedAt()).isEqualTo(NOW);
   }
 
-  @Test
-  void 할인_방식과_맞지_않는_할인_정보면_저장하지_않고_예외() {
+  @ParameterizedTest
+  @MethodSource("mismatchedDiscounts")
+  void 할인_방식과_맞지_않는_할인_정보면_저장하지_않고_예외(BigDecimal discountRate,
+      BigDecimal maxDiscountAmount) {
     CouponCreateCommand command = new CouponCreateCommand("정액 쿠폰", null, DiscountType.FIXED,
-        new BigDecimal("3000"), new BigDecimal("10"), null, BigDecimal.ZERO);
+        new BigDecimal("3000"), discountRate, maxDiscountAmount, BigDecimal.ZERO);
 
     assertThatThrownBy(() -> couponCommandService.createCoupon(command))
         .isInstanceOf(BusinessException.class)
         .extracting(e -> ((BusinessException) e).getErrorCode())
         .isEqualTo(CouponErrorCode.INVALID_COUPON_DISCOUNT);
     verify(couponRepository, never()).save(any(Coupon.class));
+  }
+
+  private static Stream<Arguments> mismatchedDiscounts() {
+    return Stream.of(
+        Arguments.of(new BigDecimal("10"), null),
+        Arguments.of(null, new BigDecimal("5000")));
   }
 }

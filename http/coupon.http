@@ -51,6 +51,27 @@ Content-Type: application/json
   "discountRate": 10
 }
 
+### 쿠폰 생성 - 정액인데 최대 할인 금액 전달 (400, COUPON4002)
+POST {{host}}/api/v1/coupons
+Content-Type: application/json
+
+{
+  "couponName": "정액 쿠폰",
+  "discountType": "FIXED",
+  "discountAmount": 3000,
+  "maxDiscountAmount": 5000
+}
+
+### 쿠폰 생성 - 할인 금액 자릿수 초과 (400)
+POST {{host}}/api/v1/coupons
+Content-Type: application/json
+
+{
+  "couponName": "정액 쿠폰",
+  "discountType": "FIXED",
+  "discountAmount": 99999999999999999999
+}
+
 ### 쿠폰 생성 - 정률인데 할인율 누락 (400, COUPON4002)
 POST {{host}}/api/v1/coupons
 Content-Type: application/json
