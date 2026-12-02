@@ -89,7 +89,8 @@ public class Coupon {
   }
 
   private static void validateMinimumOrderAmount(BigDecimal minimumOrderAmount) {
-    if (minimumOrderAmount == null || minimumOrderAmount.signum() < 0) {
+    if (minimumOrderAmount == null || minimumOrderAmount.signum() < 0
+        || !Discount.isStorableAmount(minimumOrderAmount)) {
       throw new BusinessException(CouponErrorCode.INVALID_MINIMUM_ORDER_AMOUNT);
     }
   }

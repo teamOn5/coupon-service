@@ -87,6 +87,20 @@ class CouponTest {
     assertThat(coupon.getUpdatedAt()).isEqualTo(updatedAt);
   }
 
+  @Test
+  void 컬럼_자릿수에_맞는_경계값은_생성할_수_있다() {
+    BigDecimal maxColumnAmount = new BigDecimal("9999999999.99");
+
+    Coupon fixed = Coupon.create(NAME, null, DiscountType.FIXED, new BigDecimal("0.01"), null,
+        null, maxColumnAmount);
+    Coupon percent = Coupon.create(NAME, null, DiscountType.PERCENT, null,
+        new BigDecimal("0.01"), new BigDecimal("1.500"), BigDecimal.ZERO);
+
+    assertThat(fixed.getDiscountAmount()).isEqualTo(new BigDecimal("0.01"));
+    assertThat(fixed.getMinimumOrderAmount()).isEqualTo(maxColumnAmount);
+    assertThat(percent.getDiscountRate()).isEqualTo(new BigDecimal("0.01"));
+  }
+
   private static Stream<Arguments> validPercentDiscounts() {
     return Stream.of(
         Arguments.of(RATE, null),
@@ -110,11 +124,17 @@ class CouponTest {
         Arguments.of(DiscountType.PERCENT, null, BigDecimal.ZERO, null),
         Arguments.of(DiscountType.PERCENT, null, new BigDecimal("100.01"), null),
         Arguments.of(DiscountType.PERCENT, AMOUNT, RATE, null),
-        Arguments.of(DiscountType.PERCENT, null, RATE, BigDecimal.ZERO));
+        Arguments.of(DiscountType.PERCENT, null, RATE, BigDecimal.ZERO),
+        Arguments.of(DiscountType.FIXED, new BigDecimal("0.001"), null, null),
+        Arguments.of(DiscountType.FIXED, new BigDecimal("10000000000"), null, null),
+        Arguments.of(DiscountType.PERCENT, null, new BigDecimal("0.001"), null),
+        Arguments.of(DiscountType.PERCENT, null, RATE, new BigDecimal("0.001")),
+        Arguments.of(DiscountType.PERCENT, null, RATE, new BigDecimal("10000000000")));
   }
 
   private static Stream<Arguments> invalidMinimumOrderAmounts() {
-    return Stream.of(Arguments.of((BigDecimal) null), Arguments.of(new BigDecimal("-1")));
+    return Stream.of(Arguments.of((BigDecimal) null), Arguments.of(new BigDecimal("-1")),
+        Arguments.of(new BigDecimal("0.001")), Arguments.of(new BigDecimal("10000000000")));
   }
 
   private void assertErrorCode(Runnable action, CouponErrorCode errorCode) {

@@ -8,8 +8,10 @@ public enum CouponErrorCode implements ErrorCode {
   INVALID_COUPON_NAME("COUPON4000", HttpStatus.BAD_REQUEST, "쿠폰명은 1자 이상 100자 이하여야 합니다."),
   INVALID_COUPON_DESCRIPTION("COUPON4001", HttpStatus.BAD_REQUEST, "쿠폰 설명은 500자 이하여야 합니다."),
   INVALID_COUPON_DISCOUNT("COUPON4002", HttpStatus.BAD_REQUEST,
-      "정액 할인은 할인 금액을, 정률 할인은 0 초과 100 이하의 할인율을 입력해야 합니다."),
-  INVALID_MINIMUM_ORDER_AMOUNT("COUPON4003", HttpStatus.BAD_REQUEST, "최소 주문 금액은 0 이상이어야 합니다.");
+      "정액 할인은 할인 금액을, 정률 할인은 0 초과 100 이하의 할인율을 입력해야 합니다."
+          + " 금액은 정수 10자리, 소수 2자리 이내여야 합니다."),
+  INVALID_MINIMUM_ORDER_AMOUNT("COUPON4003", HttpStatus.BAD_REQUEST,
+      "최소 주문 금액은 0 이상이고 정수 10자리, 소수 2자리 이내여야 합니다.");
 
   private final String code;
   private final HttpStatus httpStatus;
