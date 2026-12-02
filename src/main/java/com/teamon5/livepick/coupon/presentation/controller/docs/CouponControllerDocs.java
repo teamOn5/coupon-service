@@ -2,6 +2,7 @@ package com.teamon5.livepick.coupon.presentation.controller.docs;
 
 import com.msa.common.core.page.PageResult;
 import com.msa.common.web.response.ApiResponse;
+import com.teamon5.livepick.coupon.presentation.dto.CouponCreateRequest;
 import com.teamon5.livepick.coupon.presentation.dto.CouponDetailResponse;
 import com.teamon5.livepick.coupon.presentation.dto.CouponSearchRequest;
 import com.teamon5.livepick.coupon.presentation.dto.CouponSummaryResponse;
@@ -26,6 +27,16 @@ public interface CouponControllerDocs {
   })
   ResponseEntity<ApiResponse<PageResult<CouponSummaryResponse>>> getCoupons(
       @ParameterObject CouponSearchRequest request);
+
+  @Operation(summary = "쿠폰 생성",
+      description = "공통 쿠폰(할인 규칙)을 생성한다. 소유와 발급 조건은 쿠폰을 연결하는 쪽에서 설정한다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201",
+          description = "생성 성공"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+          description = "입력값 검증 실패, 할인 방식과 맞지 않는 할인 정보 (COUPON4002)")
+  })
+  ResponseEntity<ApiResponse<CouponDetailResponse>> createCoupon(CouponCreateRequest request);
 
   @Operation(summary = "쿠폰 상세 조회", description = "쿠폰 ID(UUID)로 공통 쿠폰 1개를 조회한다.")
   @ApiResponses({

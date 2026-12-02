@@ -9,7 +9,7 @@ import java.util.UUID;
 
 public interface CouponRepository {
 
-  void save(Coupon coupon);
+  Coupon save(Coupon coupon);
 
   Optional<Coupon> findByCouponUuid(UUID couponUuid);
 

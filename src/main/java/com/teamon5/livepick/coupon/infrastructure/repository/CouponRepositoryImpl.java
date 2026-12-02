@@ -27,8 +27,9 @@ public class CouponRepositoryImpl implements CouponRepository {
   private final CouponJpaRepository couponJpaRepository;
 
   @Override
-  public void save(Coupon coupon) {
-    couponJpaRepository.save(CouponEntityMapper.toEntity(coupon));
+  public Coupon save(Coupon coupon) {
+    return CouponEntityMapper.toDomain(
+        couponJpaRepository.save(CouponEntityMapper.toEntity(coupon)));
   }
 
   @Override

@@ -1,15 +1,22 @@
 package com.teamon5.livepick.coupon.presentation.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.page.PageResult;
 import com.msa.common.web.exception.GlobalExceptionHandler;
+import com.teamon5.livepick.coupon.application.dto.CouponCreateCommand;
 import com.teamon5.livepick.coupon.application.dto.CouponResult;
 import com.teamon5.livepick.coupon.application.dto.CouponSearchCondition;
+import com.teamon5.livepick.coupon.application.service.CouponCommandService;
 import com.teamon5.livepick.coupon.application.service.CouponQueryService;
 import com.teamon5.livepick.coupon.domain.enums.DiscountType;
 import com.teamon5.livepick.coupon.domain.exception.CouponErrorCode;
@@ -23,9 +30,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -42,6 +51,9 @@ class CouponControllerTest {
 
   @MockitoBean
   private CouponQueryService couponQueryService;
+
+  @MockitoBean
+  private CouponCommandService couponCommandService;
 
   @Test
   void 쿠폰_목록_조회에_성공하면_200과_페이지를_반환한다() throws Exception {
@@ -152,6 +164,99 @@ class CouponControllerTest {
     mockMvc.perform(get("/api/v1/coupons/{couponId}", "not-a-uuid"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("COMMON4001"));
+  }
+
+  @Test
+  void 쿠폰_생성에_성공하면_201과_쿠폰_정보를_반환한다() throws Exception {
+    UUID couponId = UUID.randomUUID();
+    given(couponCommandService.createCoupon(any(CouponCreateCommand.class))).willReturn(
+        new CouponResult(couponId, "겨울 니트 20% 할인", "니트 전 상품", DiscountType.PERCENT, null,
+            new BigDecimal("20.00"), new BigDecimal("5000.00"), new BigDecimal("30000.00"), NOW,
+            NOW));
+
+    mockMvc.perform(post("/api/v1/coupons").contentType(MediaType.APPLICATION_JSON).content("""
+            {
+              "couponName": "겨울 니트 20% 할인",
+              "couponDescription": "니트 전 상품",
+              "discountType": "PERCENT",
+              "discountRate": 20,
+              "maxDiscountAmount": 5000,
+              "minimumOrderAmount": 30000
+            }
+            """))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.data.couponId").value(couponId.toString()))
+        .andExpect(jsonPath("$.data.couponName").value("겨울 니트 20% 할인"))
+        .andExpect(jsonPath("$.data.discountType").value("PERCENT"))
+        .andExpect(jsonPath("$.data.discountAmount").isEmpty())
+        .andExpect(jsonPath("$.data.discountRate").value(20.00));
+  }
+
+  @Test
+  void 최소_주문_금액을_보내지_않으면_값_없이_서비스에_전달한다() throws Exception {
+    given(couponCommandService.createCoupon(any(CouponCreateCommand.class))).willReturn(
+        new CouponResult(UUID.randomUUID(), "정액 쿠폰", null, DiscountType.FIXED,
+            new BigDecimal("3000.00"), null, null, new BigDecimal("0.00"), NOW, NOW));
+
+    mockMvc.perform(post("/api/v1/coupons").contentType(MediaType.APPLICATION_JSON).content("""
+            {"couponName": "정액 쿠폰", "discountType": "FIXED", "discountAmount": 3000}
+            """))
+        .andExpect(status().isCreated());
+
+    ArgumentCaptor<CouponCreateCommand> captor =
+        ArgumentCaptor.forClass(CouponCreateCommand.class);
+    verify(couponCommandService).createCoupon(captor.capture());
+    assertThat(captor.getValue().minimumOrderAmount()).isNull();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "{\"discountType\": \"FIXED\", \"discountAmount\": 3000}",
+      "{\"couponName\": \" \", \"discountType\": \"FIXED\", \"discountAmount\": 3000}",
+      "{\"couponName\": \"정액 쿠폰\", \"discountAmount\": 3000}",
+      "{\"couponName\": \"정액 쿠폰\", \"discountType\": \"FIXED\", \"discountAmount\": 0}",
+      "{\"couponName\": \"정률 쿠폰\", \"discountType\": \"PERCENT\", \"discountRate\": 100.01}",
+      "{\"couponName\": \"정률 쿠폰\", \"discountType\": \"PERCENT\", \"discountRate\": 0}",
+      "{\"couponName\": \"정액 쿠폰\", \"discountType\": \"FIXED\", \"discountAmount\": 3000,"
+          + " \"minimumOrderAmount\": -1}",
+      "{\"couponName\": \"정액 쿠폰\", \"discountType\": \"FIXED\","
+          + " \"discountAmount\": 99999999999999999999}",
+      "{\"couponName\": \"정액 쿠폰\", \"discountType\": \"FIXED\", \"discountAmount\": 0.001}",
+      "{\"couponName\": \"정률 쿠폰\", \"discountType\": \"PERCENT\", \"discountRate\": 10.001}",
+      "{\"couponName\": \"정률 쿠폰\", \"discountType\": \"PERCENT\", \"discountRate\": 10,"
+          + " \"maxDiscountAmount\": 10000000000}",
+      "{\"couponName\": \"정액 쿠폰\", \"discountType\": \"FIXED\", \"discountAmount\": 3000,"
+          + " \"minimumOrderAmount\": 0.001}"
+  })
+  void 요청_값이_검증에_실패하면_400을_반환한다(String body) throws Exception {
+    mockMvc.perform(post("/api/v1/coupons").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isBadRequest());
+
+    verify(couponCommandService, never()).createCoupon(any(CouponCreateCommand.class));
+  }
+
+  @Test
+  void 쿠폰명이_100자를_넘으면_400을_반환한다() throws Exception {
+    String body = "{\"couponName\": \"" + "가".repeat(101)
+        + "\", \"discountType\": \"FIXED\", \"discountAmount\": 3000}";
+
+    mockMvc.perform(post("/api/v1/coupons").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isBadRequest());
+
+    verify(couponCommandService, never()).createCoupon(any(CouponCreateCommand.class));
+  }
+
+  @Test
+  void 할인_방식과_맞지_않는_할인_정보면_400과_COUPON4002를_반환한다() throws Exception {
+    given(couponCommandService.createCoupon(any(CouponCreateCommand.class)))
+        .willThrow(new BusinessException(CouponErrorCode.INVALID_COUPON_DISCOUNT));
+
+    mockMvc.perform(post("/api/v1/coupons").contentType(MediaType.APPLICATION_JSON).content("""
+            {"couponName": "정액 쿠폰", "discountType": "FIXED", "discountAmount": 3000,
+             "discountRate": 10}
+            """))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("COUPON4002"));
   }
 
   private CouponResult fixedCoupon(UUID couponId) {
