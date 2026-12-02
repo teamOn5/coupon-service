@@ -17,12 +17,13 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-class CouponServiceImplTest {
+class CouponQueryServiceImplTest {
 
   private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 1, 10, 0);
 
   private final CouponRepository couponRepository = mock(CouponRepository.class);
-  private final CouponService couponService = new CouponServiceImpl(couponRepository);
+  private final CouponQueryService couponQueryService =
+      new CouponQueryServiceImpl(couponRepository);
 
   @Test
   void 쿠폰_UUID로_조회하면_쿠폰_정보를_반환한다() {
@@ -32,7 +33,7 @@ class CouponServiceImplTest {
         new BigDecimal("30000.00"), NOW, NOW);
     given(couponRepository.findByCouponUuid(couponUuid)).willReturn(Optional.of(coupon));
 
-    CouponResult result = couponService.getCoupon(couponUuid);
+    CouponResult result = couponQueryService.getCoupon(couponUuid);
 
     assertThat(result.couponUuid()).isEqualTo(couponUuid);
     assertThat(result.name()).isEqualTo("겨울 니트 20% 할인");
@@ -51,7 +52,7 @@ class CouponServiceImplTest {
     UUID couponUuid = UUID.randomUUID();
     given(couponRepository.findByCouponUuid(couponUuid)).willReturn(Optional.empty());
 
-    assertThatThrownBy(() -> couponService.getCoupon(couponUuid))
+    assertThatThrownBy(() -> couponQueryService.getCoupon(couponUuid))
         .isInstanceOf(BusinessException.class)
         .extracting(e -> ((BusinessException) e).getErrorCode())
         .isEqualTo(CouponErrorCode.COUPON_NOT_FOUND);

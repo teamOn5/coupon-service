@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class CouponServiceImpl implements CouponService {
+public class CouponQueryServiceImpl implements CouponQueryService {
 
   private final CouponRepository couponRepository;
 

@@ -2,7 +2,7 @@ package com.teamon5.livepick.coupon.presentation.controller;
 
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
-import com.teamon5.livepick.coupon.application.service.CouponService;
+import com.teamon5.livepick.coupon.application.service.CouponQueryService;
 import com.teamon5.livepick.coupon.presentation.controller.docs.CouponControllerDocs;
 import com.teamon5.livepick.coupon.presentation.dto.CouponDetailResponse;
 import java.util.UUID;
@@ -18,12 +18,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class CouponController implements CouponControllerDocs {
 
-  private final CouponService couponService;
+  private final CouponQueryService couponQueryService;
 
   @Override
   @GetMapping("/{couponId}")
   public ResponseEntity<ApiResponse<CouponDetailResponse>> getCoupon(
       @PathVariable UUID couponId) {
-    return ApiResponses.ok(CouponDetailResponse.from(couponService.getCoupon(couponId)));
+    return ApiResponses.ok(CouponDetailResponse.from(couponQueryService.getCoupon(couponId)));
   }
 }

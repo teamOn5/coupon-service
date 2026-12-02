@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.web.exception.GlobalExceptionHandler;
 import com.teamon5.livepick.coupon.application.dto.CouponResult;
-import com.teamon5.livepick.coupon.application.service.CouponService;
+import com.teamon5.livepick.coupon.application.service.CouponQueryService;
 import com.teamon5.livepick.coupon.domain.enums.DiscountType;
 import com.teamon5.livepick.coupon.domain.exception.CouponErrorCode;
 import java.math.BigDecimal;
@@ -33,12 +33,12 @@ class CouponControllerTest {
   private MockMvc mockMvc;
 
   @MockitoBean
-  private CouponService couponService;
+  private CouponQueryService couponQueryService;
 
   @Test
   void 쿠폰_상세_조회에_성공하면_200과_쿠폰_정보를_반환한다() throws Exception {
     UUID couponId = UUID.randomUUID();
-    given(couponService.getCoupon(couponId)).willReturn(new CouponResult(couponId,
+    given(couponQueryService.getCoupon(couponId)).willReturn(new CouponResult(couponId,
         "겨울 니트 20% 할인", "니트 전 상품", DiscountType.PERCENT, null, new BigDecimal("20.00"),
         new BigDecimal("5000.00"), new BigDecimal("30000.00"), NOW, NOW));
 
@@ -57,7 +57,7 @@ class CouponControllerTest {
   @Test
   void 쿠폰이_없으면_404와_COUPON4040을_반환한다() throws Exception {
     UUID couponId = UUID.randomUUID();
-    given(couponService.getCoupon(couponId))
+    given(couponQueryService.getCoupon(couponId))
         .willThrow(new BusinessException(CouponErrorCode.COUPON_NOT_FOUND));
 
     mockMvc.perform(get("/api/v1/coupons/{couponId}", couponId))
