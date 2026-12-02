@@ -5,6 +5,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import com.msa.common.core.page.PageResult;
 import com.teamon5.livepick.coupon.domain.enums.DiscountType;
 import com.teamon5.livepick.coupon.domain.model.Coupon;
 import com.teamon5.livepick.coupon.domain.repository.CouponRepository;
@@ -12,10 +13,17 @@ import com.teamon5.livepick.coupon.infrastructure.mysql.entity.CouponEntity;
 import com.teamon5.livepick.coupon.infrastructure.mysql.repository.CouponJpaRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 
 class CouponRepositoryImplTest {
 
@@ -56,5 +64,27 @@ class CouponRepositoryImplTest {
     given(couponJpaRepository.findByCouponUuid(couponUuid)).willReturn(Optional.empty());
 
     assertThat(repository.findByCouponUuid(couponUuid)).isEmpty();
+  }
+
+  @Test
+  void 검색하면_최신순_페이지로_조회해_도메인_모델_페이지로_반환한다() {
+    CouponEntity entity = new CouponEntity(1L, UUID.randomUUID(), "정액 쿠폰", null,
+        DiscountType.FIXED, new BigDecimal("3000.00"), null, null, BigDecimal.ZERO, NOW, NOW);
+    ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+    given(couponJpaRepository.findAll(ArgumentMatchers.<Specification<CouponEntity>>any(),
+        pageableCaptor.capture()))
+        .willReturn(new PageImpl<>(List.of(entity), PageRequest.of(2, 5), 11));
+
+    PageResult<Coupon> result = repository.search(null, DiscountType.FIXED, "정액", 2, 5);
+
+    Pageable pageable = pageableCaptor.getValue();
+    assertThat(pageable.getPageNumber()).isEqualTo(2);
+    assertThat(pageable.getPageSize()).isEqualTo(5);
+    assertThat(pageable.getSort())
+        .containsExactly(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+    assertThat(result.content()).extracting(Coupon::getCouponUuid)
+        .containsExactly(entity.getCouponUuid());
+    assertThat(result.totalElements()).isEqualTo(11);
+    assertThat(result.totalPages()).isEqualTo(3);
   }
 }

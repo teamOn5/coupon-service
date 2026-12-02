@@ -1,14 +1,19 @@
 package com.teamon5.livepick.coupon.presentation.controller;
 
+import com.msa.common.core.page.PageResult;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.coupon.application.service.CouponQueryService;
 import com.teamon5.livepick.coupon.presentation.controller.docs.CouponControllerDocs;
 import com.teamon5.livepick.coupon.presentation.dto.CouponDetailResponse;
+import com.teamon5.livepick.coupon.presentation.dto.CouponSearchRequest;
+import com.teamon5.livepick.coupon.presentation.dto.CouponSummaryResponse;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,6 +24,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class CouponController implements CouponControllerDocs {
 
   private final CouponQueryService couponQueryService;
+
+  @Override
+  @GetMapping
+  public ResponseEntity<ApiResponse<PageResult<CouponSummaryResponse>>> getCoupons(
+      @Valid @ModelAttribute CouponSearchRequest request) {
+    return ApiResponses.ok(
+        couponQueryService.getCoupons(request.toCondition()).map(CouponSummaryResponse::from));
+  }
 
   @Override
   @GetMapping("/{couponId}")

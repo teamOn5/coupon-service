@@ -1,17 +1,28 @@
 package com.teamon5.livepick.coupon.infrastructure.repository;
 
+import com.msa.common.core.page.PageResult;
+import com.teamon5.livepick.coupon.domain.enums.DiscountType;
 import com.teamon5.livepick.coupon.domain.model.Coupon;
 import com.teamon5.livepick.coupon.domain.repository.CouponRepository;
+import com.teamon5.livepick.coupon.infrastructure.mysql.entity.CouponEntity;
 import com.teamon5.livepick.coupon.infrastructure.mysql.mapper.CouponEntityMapper;
+import com.teamon5.livepick.coupon.infrastructure.mysql.repository.CouponEntitySpecifications;
 import com.teamon5.livepick.coupon.infrastructure.mysql.repository.CouponJpaRepository;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
 public class CouponRepositoryImpl implements CouponRepository {
+
+  private static final Sort LATEST_FIRST =
+      Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
 
   private final CouponJpaRepository couponJpaRepository;
 
@@ -23,5 +34,17 @@ public class CouponRepositoryImpl implements CouponRepository {
   @Override
   public Optional<Coupon> findByCouponUuid(UUID couponUuid) {
     return couponJpaRepository.findByCouponUuid(couponUuid).map(CouponEntityMapper::toDomain);
+  }
+
+  @Override
+  public PageResult<Coupon> search(List<UUID> couponUuids, DiscountType discountType,
+      String keyword, int page, int size) {
+    Page<CouponEntity> entities = couponJpaRepository.findAll(
+        CouponEntitySpecifications.search(couponUuids, discountType, keyword),
+        PageRequest.of(page, size, LATEST_FIRST));
+    List<Coupon> coupons = entities.getContent().stream()
+        .map(CouponEntityMapper::toDomain)
+        .toList();
+    return PageResult.of(coupons, page, size, entities.getTotalElements());
   }
 }
