@@ -10,12 +10,14 @@ import com.teamon5.livepick.coupon.presentation.dto.CouponCreateRequest;
 import com.teamon5.livepick.coupon.presentation.dto.CouponDetailResponse;
 import com.teamon5.livepick.coupon.presentation.dto.CouponSearchRequest;
 import com.teamon5.livepick.coupon.presentation.dto.CouponSummaryResponse;
+import com.teamon5.livepick.coupon.presentation.dto.CouponUpdateRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -51,5 +53,13 @@ public class CouponController implements CouponControllerDocs {
   public ResponseEntity<ApiResponse<CouponDetailResponse>> getCoupon(
       @PathVariable UUID couponId) {
     return ApiResponses.ok(CouponDetailResponse.from(couponQueryService.getCoupon(couponId)));
+  }
+
+  @Override
+  @PatchMapping("/{couponId}")
+  public ResponseEntity<ApiResponse<CouponDetailResponse>> updateCoupon(
+      @PathVariable UUID couponId, @Valid @RequestBody CouponUpdateRequest request) {
+    return ApiResponses.ok(CouponDetailResponse.from(
+        couponCommandService.updateCoupon(request.toCommand(couponId))));
   }
 }

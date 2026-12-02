@@ -6,6 +6,7 @@ import com.teamon5.livepick.coupon.presentation.dto.CouponCreateRequest;
 import com.teamon5.livepick.coupon.presentation.dto.CouponDetailResponse;
 import com.teamon5.livepick.coupon.presentation.dto.CouponSearchRequest;
 import com.teamon5.livepick.coupon.presentation.dto.CouponSummaryResponse;
+import com.teamon5.livepick.coupon.presentation.dto.CouponUpdateRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -49,4 +50,21 @@ public interface CouponControllerDocs {
   })
   ResponseEntity<ApiResponse<CouponDetailResponse>> getCoupon(
       @Parameter(description = "쿠폰 ID (UUID)", required = true) UUID couponId);
+
+  @Operation(summary = "쿠폰 수정",
+      description = "보낸 필드만 수정하고 보내지 않은 필드는 유지한다. 할인 조건을 바꿀 때는"
+          + " discountType과 유형에 맞는 값(정액: discountAmount, 정률: discountRate와"
+          + " 선택 maxDiscountAmount)을 함께 보내야 하며, 할인 조건 전체가 교체된다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+          description = "수정 성공"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+          description = "쿠폰 ID 형식 오류 (COMMON4001), 입력값 오류 (COMMON4000, COUPON4000~"
+              + "COUPON4003), 정의되지 않은 필드 전달 (COMMON4003)"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+          description = "쿠폰 없음 (COUPON4040)")
+  })
+  ResponseEntity<ApiResponse<CouponDetailResponse>> updateCoupon(
+      @Parameter(description = "쿠폰 ID (UUID)", required = true) UUID couponId,
+      CouponUpdateRequest request);
 }

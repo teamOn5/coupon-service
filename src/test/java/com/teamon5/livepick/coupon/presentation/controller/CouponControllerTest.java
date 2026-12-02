@@ -5,7 +5,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -16,6 +18,7 @@ import com.msa.common.web.exception.GlobalExceptionHandler;
 import com.teamon5.livepick.coupon.application.dto.CouponCreateCommand;
 import com.teamon5.livepick.coupon.application.dto.CouponResult;
 import com.teamon5.livepick.coupon.application.dto.CouponSearchCondition;
+import com.teamon5.livepick.coupon.application.dto.CouponUpdateCommand;
 import com.teamon5.livepick.coupon.application.service.CouponCommandService;
 import com.teamon5.livepick.coupon.application.service.CouponQueryService;
 import com.teamon5.livepick.coupon.domain.enums.DiscountType;
@@ -257,6 +260,67 @@ class CouponControllerTest {
             """))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("COUPON4002"));
+  }
+
+  @Test
+  void 쿠폰_수정에_성공하면_200과_수정된_쿠폰_정보를_반환한다() throws Exception {
+    UUID couponId = UUID.randomUUID();
+    given(couponCommandService.updateCoupon(new CouponUpdateCommand(couponId,
+        "겨울 니트 30% 할인", null, DiscountType.PERCENT, null, new BigDecimal("30"),
+        new BigDecimal("10000"), new BigDecimal("50000"))))
+        .willReturn(new CouponResult(couponId, "겨울 니트 30% 할인", "니트 전 상품",
+            DiscountType.PERCENT, null, new BigDecimal("30.00"), new BigDecimal("10000.00"),
+            new BigDecimal("50000.00"), NOW, NOW));
+
+    mockMvc.perform(patch("/api/v1/coupons/{couponId}", couponId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"couponName": "겨울 니트 30% 할인", "discountType": "PERCENT",
+                 "discountRate": 30, "maxDiscountAmount": 10000, "minimumOrderAmount": 50000}
+                """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value("COMMON2000"))
+        .andExpect(jsonPath("$.data.couponId").value(couponId.toString()))
+        .andExpect(jsonPath("$.data.couponName").value("겨울 니트 30% 할인"))
+        .andExpect(jsonPath("$.data.discountType").value("PERCENT"))
+        .andExpect(jsonPath("$.data.discountRate").value(30.00))
+        .andExpect(jsonPath("$.data.minimumOrderAmount").value(50000.00));
+  }
+
+  @Test
+  void 정의되지_않은_필드를_보내면_400과_COMMON4003을_반환하고_수정하지_않는다() throws Exception {
+    mockMvc.perform(patch("/api/v1/coupons/{couponId}", UUID.randomUUID())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"couponName\": \"새 이름\", \"discountPercent\": 30}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("COMMON4003"));
+
+    verifyNoInteractions(couponCommandService);
+  }
+
+  @Test
+  void 쿠폰명이_100자를_넘으면_400과_COMMON4000을_반환한다() throws Exception {
+    mockMvc.perform(patch("/api/v1/coupons/{couponId}", UUID.randomUUID())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"couponName\": \"" + "가".repeat(101) + "\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("COMMON4000"));
+
+    verifyNoInteractions(couponCommandService);
+  }
+
+  @Test
+  void 수정할_쿠폰이_없으면_404와_COUPON4040을_반환한다() throws Exception {
+    UUID couponId = UUID.randomUUID();
+    given(couponCommandService.updateCoupon(new CouponUpdateCommand(couponId, "새 이름", null,
+        null, null, null, null, null)))
+        .willThrow(new BusinessException(CouponErrorCode.COUPON_NOT_FOUND));
+
+    mockMvc.perform(patch("/api/v1/coupons/{couponId}", couponId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"couponName\": \"새 이름\"}"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("COUPON4040"));
   }
 
   private CouponResult fixedCoupon(UUID couponId) {

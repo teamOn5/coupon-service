@@ -98,3 +98,65 @@ GET {{host}}/api/v1/coupons/99999999-9999-9999-9999-999999999999
 
 ### 쿠폰 상세 조회 - UUID 형식 오류 (400)
 GET {{host}}/api/v1/coupons/not-a-uuid
+
+### 쿠폰 수정
+PATCH {{host}}/api/v1/coupons/{{couponId}}
+Content-Type: application/json
+
+{
+  "couponName": "겨울 니트 20% 할인",
+  "couponDescription": "니트·가디건 전 상품"
+}
+
+### 쿠폰 수정 - 설명만 수정
+PATCH {{host}}/api/v1/coupons/{{couponId}}
+Content-Type: application/json
+
+{
+  "couponDescription": "가디건 제외"
+}
+
+### 쿠폰 수정 - 할인 조건·최소 주문 금액 수정
+PATCH {{host}}/api/v1/coupons/{{couponId}}
+Content-Type: application/json
+
+{
+  "couponName": "겨울 니트 30% 할인",
+  "discountType": "PERCENT",
+  "discountRate": 30,
+  "maxDiscountAmount": 10000,
+  "minimumOrderAmount": 50000
+}
+
+### 쿠폰 수정 - 할인 유형 없이 할인율만 전달 (400)
+PATCH {{host}}/api/v1/coupons/{{couponId}}
+Content-Type: application/json
+
+{
+  "discountRate": 30
+}
+
+### 쿠폰 수정 - 정의되지 않은 필드 (400)
+PATCH {{host}}/api/v1/coupons/{{couponId}}
+Content-Type: application/json
+
+{
+  "couponName": "겨울 니트 30% 할인",
+  "discountPercent": 30
+}
+
+### 쿠폰 수정 - 빈 쿠폰명 (400)
+PATCH {{host}}/api/v1/coupons/{{couponId}}
+Content-Type: application/json
+
+{
+  "couponName": " "
+}
+
+### 쿠폰 수정 - 없는 쿠폰 (404)
+PATCH {{host}}/api/v1/coupons/99999999-9999-9999-9999-999999999999
+Content-Type: application/json
+
+{
+  "couponName": "겨울 니트 20% 할인"
+}
