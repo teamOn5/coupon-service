@@ -1,6 +1,7 @@
 package com.teamon5.livepick.coupon.infrastructure.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -33,15 +34,21 @@ class CouponRepositoryImplTest {
   private final CouponRepository repository = new CouponRepositoryImpl(couponJpaRepository);
 
   @Test
-  void 도메인_모델을_엔티티로_바꿔_저장한다() {
+  void 도메인_모델을_엔티티로_바꿔_저장하고_저장된_모델을_반환한다() {
     Coupon coupon = Coupon.create("정액 쿠폰", null, DiscountType.FIXED, new BigDecimal("3000"),
         null, null, BigDecimal.ZERO);
+    given(couponJpaRepository.save(any(CouponEntity.class))).willReturn(new CouponEntity(1L,
+        coupon.getCouponUuid(), "정액 쿠폰", null, DiscountType.FIXED, new BigDecimal("3000.00"),
+        null, null, new BigDecimal("0.00"), NOW, NOW));
 
-    repository.save(coupon);
+    Coupon saved = repository.save(coupon);
 
     ArgumentCaptor<CouponEntity> captor = ArgumentCaptor.forClass(CouponEntity.class);
     verify(couponJpaRepository).save(captor.capture());
     assertThat(captor.getValue().getCouponUuid()).isEqualTo(coupon.getCouponUuid());
+    assertThat(saved.getId()).isEqualTo(1L);
+    assertThat(saved.getCouponUuid()).isEqualTo(coupon.getCouponUuid());
+    assertThat(saved.getCreatedAt()).isEqualTo(NOW);
   }
 
   @Test
