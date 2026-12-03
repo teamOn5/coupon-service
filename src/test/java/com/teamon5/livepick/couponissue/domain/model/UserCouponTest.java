@@ -93,6 +93,23 @@ class UserCouponTest {
         CouponIssueErrorCode.INVALID_USER_COUPON_STATUS);
   }
 
+  @Test
+  void 만료_시각이_지난_ISSUED_쿠폰은_EXPIRED로_판단한다() {
+    UserCoupon userCoupon = restore(UserCouponStatus.ISSUED, null, null, null, ISSUED_AT);
+
+    assertThat(userCoupon.statusAt(EXPIRES_AT.minusSeconds(1)))
+        .isEqualTo(UserCouponStatus.ISSUED);
+    assertThat(userCoupon.statusAt(EXPIRES_AT)).isEqualTo(UserCouponStatus.EXPIRED);
+  }
+
+  @Test
+  void ISSUED가_아닌_쿠폰은_만료_시각이_지나도_저장된_상태를_유지한다() {
+    LocalDateTime usedAt = ISSUED_AT.plusHours(1);
+    UserCoupon userCoupon = restore(UserCouponStatus.USED, ORDER_ID, usedAt, usedAt, usedAt);
+
+    assertThat(userCoupon.statusAt(EXPIRES_AT.plusDays(1))).isEqualTo(UserCouponStatus.USED);
+  }
+
   private static UserCoupon restore(UserCouponStatus status, UUID orderId,
       LocalDateTime reservedAt, LocalDateTime usedAt, LocalDateTime updatedAt) {
     return UserCoupon.restore(7L, UUID.randomUUID(), SHOP_COUPON_ID, USER_ID, SHOP_ID, SNAPSHOT,

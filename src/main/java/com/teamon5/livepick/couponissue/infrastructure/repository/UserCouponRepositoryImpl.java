@@ -1,19 +1,30 @@
 package com.teamon5.livepick.couponissue.infrastructure.repository;
 
+import com.msa.common.core.page.PageResult;
+import com.teamon5.livepick.couponissue.domain.enums.UserCouponStatus;
 import com.teamon5.livepick.couponissue.domain.model.UserCoupon;
 import com.teamon5.livepick.couponissue.domain.repository.UserCouponRepository;
+import com.teamon5.livepick.couponissue.infrastructure.mysql.entity.UserCouponEntity;
 import com.teamon5.livepick.couponissue.infrastructure.mysql.mapper.UserCouponEntityMapper;
+import com.teamon5.livepick.couponissue.infrastructure.mysql.repository.UserCouponEntitySpecifications;
 import com.teamon5.livepick.couponissue.infrastructure.mysql.repository.UserCouponJpaRepository;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
 public class UserCouponRepositoryImpl implements UserCouponRepository {
+
+  private static final Sort LATEST_ISSUED_FIRST =
+      Sort.by(Sort.Order.desc("issuedAt"), Sort.Order.desc("id"));
 
   private final UserCouponJpaRepository userCouponJpaRepository;
 
@@ -32,5 +43,17 @@ public class UserCouponRepositoryImpl implements UserCouponRepository {
   @Override
   public List<Long> findIssuedShopCouponIds(UUID userId, Collection<Long> shopCouponIds) {
     return userCouponJpaRepository.findShopCouponIdsByUserId(userId, shopCouponIds);
+  }
+
+  @Override
+  public PageResult<UserCoupon> searchByUser(UUID userId, UUID shopId, UserCouponStatus status,
+      LocalDateTime now, int page, int size) {
+    Page<UserCouponEntity> entities = userCouponJpaRepository.findAll(
+        UserCouponEntitySpecifications.searchByUser(userId, shopId, status, now),
+        PageRequest.of(page, size, LATEST_ISSUED_FIRST));
+    List<UserCoupon> userCoupons = entities.getContent().stream()
+        .map(UserCouponEntityMapper::toDomain)
+        .toList();
+    return PageResult.of(userCoupons, page, size, entities.getTotalElements());
   }
 }
