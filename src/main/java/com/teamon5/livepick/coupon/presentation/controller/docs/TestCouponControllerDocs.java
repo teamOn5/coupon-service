@@ -15,8 +15,8 @@ import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
 
-@Tag(name = "Coupon", description = "공통 쿠폰 API")
-public interface CouponControllerDocs {
+@Tag(name = "Test Coupon", description = "공통 쿠폰 테스트 API. 쿠폰 CRUD는 서비스 내부에서만 쓰며, 이 API는 동작 확인용이다.")
+public interface TestCouponControllerDocs {
 
   @Operation(summary = "쿠폰 목록 조회",
       description = "쿠폰 ID 목록(쉼표 구분, 최대 100개), 할인 방식, 쿠폰명 키워드로 공통 쿠폰을 최신순으로 조회한다.")

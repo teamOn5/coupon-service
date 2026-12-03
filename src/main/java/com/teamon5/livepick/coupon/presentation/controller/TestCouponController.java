@@ -5,7 +5,7 @@ import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.coupon.application.service.CouponCommandService;
 import com.teamon5.livepick.coupon.application.service.CouponQueryService;
-import com.teamon5.livepick.coupon.presentation.controller.docs.CouponControllerDocs;
+import com.teamon5.livepick.coupon.presentation.controller.docs.TestCouponControllerDocs;
 import com.teamon5.livepick.coupon.presentation.dto.CouponCreateRequest;
 import com.teamon5.livepick.coupon.presentation.dto.CouponDetailResponse;
 import com.teamon5.livepick.coupon.presentation.dto.CouponSearchRequest;
@@ -25,9 +25,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/coupons")
+@RequestMapping("/api/v1/test/coupons")
 @RequiredArgsConstructor
-public class CouponController implements CouponControllerDocs {
+public class TestCouponController implements TestCouponControllerDocs {
 
   private final CouponQueryService couponQueryService;
   private final CouponCommandService couponCommandService;
