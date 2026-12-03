@@ -4,13 +4,13 @@ GitHub Packages(`https://maven.pkg.github.com/teamon5/common-module`)에서 받�
 사용 전에 실제 클래스와 메서드를 확인하고, 구현을 추측하지 않는다. 소스 jar 위치는 `~/.gradle/caches/modules-2/files-2.1/com.teamon5/`이다.
 공통 모듈이 이미 제공하는 기능은 서비스 안에 다시 구현하지 않는다.
 
-## common-core 0.1.0 (`com.msa.common.core`)
+## common-core 0.2.1 (`com.msa.common.core`)
 
 - `error`
   - `ErrorCode`: `status()`, `code()`, `message()`
   - `CommonErrorCode`: INVALID_INPUT, NOT_FOUND, CONFLICT, EXTERNAL_SERVICE_ERROR 등 공통 에러
   - `BusinessException(errorCode)`, `(errorCode, detail)`, `(errorCode, cause)`
-  - `ErrorCodeValidator.validate(ErrorCode[])`
+  - `ErrorCodeValidator.validate(ErrorCode[])`: 형식 `^[A-Z]+(\d{3})\d{0,2}$`, 숫자 앞 3자리를 `status()`와 비교
 - `page`
   - `PageConstants`: `DEFAULT_PAGE=0`, `DEFAULT_SIZE=20`, `MAX_SIZE=100`
   - `PageResult<T>`: `of(content, page, size, totalElements)`, `map()`

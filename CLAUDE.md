@@ -43,7 +43,7 @@ MSA 프로젝트(teamOn5)의 COUPON 서버. Java + Spring Boot, 모듈별 레이
 | 저장소 | JPA (MySQL), Redis |
 | 메시징 | spring-boot-starter-kafka |
 | 기타 | Lombok |
-| 공통 모듈 | common-core 0.1.0, common-web 0.1.0, common-monitoring 0.1.2 |
+| 공통 모듈 | common-core 0.2.1, common-web 0.1.0, common-monitoring 0.1.2 |
 
 ## 패키지 구조
 
