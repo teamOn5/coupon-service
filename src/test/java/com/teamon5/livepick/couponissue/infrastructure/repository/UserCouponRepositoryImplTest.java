@@ -16,6 +16,7 @@ import com.teamon5.livepick.couponissue.infrastructure.mysql.entity.UserCouponEn
 import com.teamon5.livepick.couponissue.infrastructure.mysql.repository.UserCouponJpaRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -72,6 +73,14 @@ class UserCouponRepositoryImplTest {
         .willReturn(Optional.empty());
 
     assertThat(repository.findByUserCouponUuid(userCouponUuid)).isEmpty();
+  }
+
+  @Test
+  void 사용자가_받은_발행_ID_목록을_반환한다() {
+    given(userCouponJpaRepository.findShopCouponIdsByUserId(USER_ID, List.of(1L, 2L)))
+        .willReturn(List.of(2L));
+
+    assertThat(repository.findIssuedShopCouponIds(USER_ID, List.of(1L, 2L))).containsExactly(2L);
   }
 
   private UserCouponEntity entity(Long id, UUID userCouponUuid) {

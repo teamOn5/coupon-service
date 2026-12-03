@@ -4,6 +4,7 @@ import com.msa.common.core.page.PageResult;
 import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
 import com.teamon5.livepick.shopcoupon.domain.enums.ShopCouponStatus;
 import com.teamon5.livepick.shopcoupon.domain.model.ShopCoupon;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,4 +16,6 @@ public interface ShopCouponRepository {
 
   PageResult<ShopCoupon> searchByShop(UUID shopId, CouponType couponType,
       ShopCouponStatus status, int page, int size);
+
+  List<ShopCoupon> findActiveByShop(UUID shopId, CouponType couponType, ShopCouponStatus status);
 }

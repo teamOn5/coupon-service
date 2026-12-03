@@ -3,11 +3,18 @@ package com.teamon5.livepick.shopcoupon.application.service;
 import com.msa.common.core.page.PageResult;
 import com.teamon5.livepick.coupon.application.dto.CouponResult;
 import com.teamon5.livepick.coupon.application.service.CouponQueryService;
+import com.teamon5.livepick.couponissue.application.service.UserCouponQueryService;
+import com.teamon5.livepick.shopcoupon.application.dto.ClaimableShopCouponResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSearchCondition;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSummaryResult;
+import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
+import com.teamon5.livepick.shopcoupon.domain.enums.ShopCouponStatus;
 import com.teamon5.livepick.shopcoupon.domain.model.ShopCoupon;
 import com.teamon5.livepick.shopcoupon.domain.repository.ShopCouponRepository;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +26,7 @@ public class ShopCouponQueryServiceImpl implements ShopCouponQueryService {
 
   private final ShopCouponRepository shopCouponRepository;
   private final CouponQueryService couponQueryService;
+  private final UserCouponQueryService userCouponQueryService;
 
   @Override
   public PageResult<ShopCouponSummaryResult> getShopCoupons(ShopCouponSearchCondition condition) {
@@ -28,5 +36,20 @@ public class ShopCouponQueryServiceImpl implements ShopCouponQueryService {
         shopCoupons.content().stream().map(ShopCoupon::getCouponId).toList());
     return shopCoupons.map(shopCoupon ->
         ShopCouponSummaryResult.of(shopCoupon, coupons.get(shopCoupon.getCouponId())));
+  }
+
+  // LIVE 쿠폰은 라이브 접속자 수 조건을 채워야 공개되므로, 쇼핑몰 목록에는 GENERAL만 노출한다.
+  @Override
+  public List<ClaimableShopCouponResult> getClaimableShopCoupons(UUID shopId, UUID userId) {
+    List<ShopCoupon> shopCoupons = shopCouponRepository.findActiveByShop(shopId,
+        CouponType.GENERAL, ShopCouponStatus.ISSUING);
+    Map<Long, CouponResult> coupons = couponQueryService.getCouponsByIds(
+        shopCoupons.stream().map(ShopCoupon::getCouponId).toList());
+    Set<Long> claimedIds = userCouponQueryService.getClaimedShopCouponIds(userId,
+        shopCoupons.stream().map(ShopCoupon::getId).toList());
+    return shopCoupons.stream()
+        .map(shopCoupon -> ClaimableShopCouponResult.of(shopCoupon,
+            coupons.get(shopCoupon.getCouponId()), claimedIds.contains(shopCoupon.getId())))
+        .toList();
   }
 }
