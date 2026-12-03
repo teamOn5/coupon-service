@@ -5,6 +5,8 @@ spring:
     password: test
   jpa:
     database-platform: org.hibernate.dialect.MySQLDialect
+    hibernate:
+      ddl-auto: none
     properties:
       hibernate:
         boot:
