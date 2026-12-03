@@ -1,5 +1,7 @@
 @host = http://localhost:8102
 @shopId = 22222222-2222-2222-2222-222222222201
+@otherShopId = 22222222-2222-2222-2222-222222222299
+@shopCouponId = 33333333-3333-3333-3333-333333333301
 
 ### 내 쿠폰 목록 조회
 GET {{host}}/api/v1/seller/shops/{{shopId}}/coupons?page=0&size=20
@@ -21,3 +23,15 @@ GET {{host}}/api/v1/seller/shops/{{shopId}}/coupons?size=101
 
 ### 내 쿠폰 목록 조회 - 쇼핑몰 ID 형식 오류 (400)
 GET {{host}}/api/v1/seller/shops/not-a-uuid/coupons
+
+### 쇼핑몰 쿠폰 상세 조회
+GET {{host}}/api/v1/seller/shops/{{shopId}}/coupons/{{shopCouponId}}
+
+### 쇼핑몰 쿠폰 상세 조회 - 다른 쇼핑몰의 쿠폰 (403)
+GET {{host}}/api/v1/seller/shops/{{otherShopId}}/coupons/{{shopCouponId}}
+
+### 쇼핑몰 쿠폰 상세 조회 - 없는 쿠폰 (404)
+GET {{host}}/api/v1/seller/shops/{{shopId}}/coupons/00000000-0000-0000-0000-000000000000
+
+### 쇼핑몰 쿠폰 상세 조회 - 발행 ID 형식 오류 (400)
+GET {{host}}/api/v1/seller/shops/{{shopId}}/coupons/not-a-uuid

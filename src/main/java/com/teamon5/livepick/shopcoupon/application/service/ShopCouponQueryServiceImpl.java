@@ -1,14 +1,17 @@
 package com.teamon5.livepick.shopcoupon.application.service;
 
+import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.page.PageResult;
 import com.teamon5.livepick.coupon.application.dto.CouponResult;
 import com.teamon5.livepick.coupon.application.service.CouponQueryService;
 import com.teamon5.livepick.couponissue.application.service.UserCouponQueryService;
 import com.teamon5.livepick.shopcoupon.application.dto.ClaimableShopCouponResult;
+import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponDetailResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSearchCondition;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSummaryResult;
 import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
 import com.teamon5.livepick.shopcoupon.domain.enums.ShopCouponStatus;
+import com.teamon5.livepick.shopcoupon.domain.exception.ShopCouponErrorCode;
 import com.teamon5.livepick.shopcoupon.domain.model.ShopCoupon;
 import com.teamon5.livepick.shopcoupon.domain.repository.ShopCouponRepository;
 import java.util.List;
@@ -36,6 +39,27 @@ public class ShopCouponQueryServiceImpl implements ShopCouponQueryService {
         shopCoupons.content().stream().map(ShopCoupon::getCouponId).toList());
     return shopCoupons.map(shopCoupon ->
         ShopCouponSummaryResult.of(shopCoupon, coupons.get(shopCoupon.getCouponId())));
+  }
+
+  @Override
+  public ShopCouponDetailResult getShopCoupon(UUID shopId, UUID shopCouponUuid) {
+    ShopCoupon shopCoupon = findShopCoupon(shopCouponUuid);
+    validateShop(shopCoupon, shopId);
+    CouponResult coupon = couponQueryService.getCouponsByIds(List.of(shopCoupon.getCouponId()))
+        .get(shopCoupon.getCouponId());
+    return ShopCouponDetailResult.of(shopCoupon, coupon);
+  }
+
+  private ShopCoupon findShopCoupon(UUID shopCouponUuid) {
+    return shopCouponRepository.findByShopCouponUuid(shopCouponUuid)
+        .filter(shopCoupon -> !shopCoupon.isDeleted())
+        .orElseThrow(() -> new BusinessException(ShopCouponErrorCode.SHOP_COUPON_NOT_FOUND));
+  }
+
+  private void validateShop(ShopCoupon shopCoupon, UUID shopId) {
+    if (!shopCoupon.belongsTo(shopId)) {
+      throw new BusinessException(ShopCouponErrorCode.SHOP_COUPON_FORBIDDEN);
+    }
   }
 
   // LIVE 쿠폰은 라이브 접속자 수 조건을 채워야 공개되므로, 쇼핑몰 목록에는 GENERAL만 노출한다.

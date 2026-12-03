@@ -11,7 +11,9 @@ public enum ShopCouponErrorCode implements ErrorCode {
   INVALID_ISSUE_QUANTITY("COUPON4005", HttpStatus.BAD_REQUEST,
       "총 발급 수량은 1 이상이어야 하고, 발급 수량은 0 이상 총 발급 수량 이하여야 합니다."),
   INVALID_PER_USER_LIMIT("COUPON4006", HttpStatus.BAD_REQUEST, "인당 발급 제한은 1 이상이어야 합니다."),
-  INVALID_ISSUE_PERIOD("COUPON4007", HttpStatus.BAD_REQUEST, "발급 시작 시각은 종료 시각보다 앞서야 합니다.");
+  INVALID_ISSUE_PERIOD("COUPON4007", HttpStatus.BAD_REQUEST, "발급 시작 시각은 종료 시각보다 앞서야 합니다."),
+  SHOP_COUPON_FORBIDDEN("COUPON4030", HttpStatus.FORBIDDEN, "해당 쇼핑몰의 쿠폰이 아닙니다."),
+  SHOP_COUPON_NOT_FOUND("COUPON4041", HttpStatus.NOT_FOUND, "쿠폰을 찾을 수 없습니다.");
 
   private final String code;
   private final HttpStatus httpStatus;
