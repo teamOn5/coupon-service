@@ -10,6 +10,7 @@ import com.teamon5.livepick.coupon.infrastructure.mysql.repository.CouponEntityS
 import com.teamon5.livepick.coupon.infrastructure.mysql.repository.CouponJpaRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -37,6 +38,13 @@ public class CouponRepositoryImpl implements CouponRepository {
   @Override
   public Optional<Coupon> findByCouponUuid(UUID couponUuid) {
     return couponJpaRepository.findByCouponUuid(couponUuid).map(CouponEntityMapper::toDomain);
+  }
+
+  @Override
+  public List<Coupon> findAllByIds(Collection<Long> ids) {
+    return couponJpaRepository.findAllById(ids).stream()
+        .map(CouponEntityMapper::toDomain)
+        .toList();
   }
 
   @Override
