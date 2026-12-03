@@ -1,6 +1,7 @@
 package com.teamon5.livepick.shopcoupon.infrastructure.mysql.entity;
 
 import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
+import com.teamon5.livepick.shopcoupon.domain.enums.ShopCouponStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -65,6 +66,10 @@ public class ShopCouponEntity {
   @Column(name = "is_active", nullable = false)
   private boolean active;
 
+  @Enumerated(EnumType.STRING)
+  @Column(name = "status", nullable = false, length = 20)
+  private ShopCouponStatus status;
+
   @CreationTimestamp
   @Column(name = "created_at", nullable = false, updatable = false)
   private LocalDateTime createdAt;
@@ -79,7 +84,7 @@ public class ShopCouponEntity {
   public ShopCouponEntity(Long id, UUID shopCouponUuid, Long couponId, UUID shopId,
       CouponType couponType, Integer unlockViewerCount, Integer totalQuantity,
       int issuedQuantity, int perUserLimit, LocalDateTime startAt, LocalDateTime endAt,
-      boolean active, LocalDateTime createdAt, LocalDateTime updatedAt,
+      boolean active, ShopCouponStatus status, LocalDateTime createdAt, LocalDateTime updatedAt,
       LocalDateTime deletedAt) {
     this.id = id;
     this.shopCouponUuid = shopCouponUuid;
@@ -93,6 +98,7 @@ public class ShopCouponEntity {
     this.startAt = startAt;
     this.endAt = endAt;
     this.active = active;
+    this.status = status;
     this.createdAt = createdAt;
     this.updatedAt = updatedAt;
     this.deletedAt = deletedAt;

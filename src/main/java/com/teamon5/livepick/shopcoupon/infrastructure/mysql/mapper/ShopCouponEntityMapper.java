@@ -13,15 +13,15 @@ public final class ShopCouponEntityMapper {
         shopCoupon.getCouponId(), shopCoupon.getShopId(), shopCoupon.getCouponType(),
         shopCoupon.getUnlockViewerCount(), shopCoupon.getTotalQuantity(),
         shopCoupon.getIssuedQuantity(), shopCoupon.getPerUserLimit(), shopCoupon.getStartAt(),
-        shopCoupon.getEndAt(), shopCoupon.isActive(), shopCoupon.getCreatedAt(),
-        shopCoupon.getUpdatedAt(), shopCoupon.getDeletedAt());
+        shopCoupon.getEndAt(), shopCoupon.isActive(), shopCoupon.getStatus(),
+        shopCoupon.getCreatedAt(), shopCoupon.getUpdatedAt(), shopCoupon.getDeletedAt());
   }
 
   public static ShopCoupon toDomain(ShopCouponEntity entity) {
     return ShopCoupon.restore(entity.getId(), entity.getShopCouponUuid(), entity.getCouponId(),
         entity.getShopId(), entity.getCouponType(), entity.getUnlockViewerCount(),
         entity.getTotalQuantity(), entity.getIssuedQuantity(), entity.getPerUserLimit(),
-        entity.getStartAt(), entity.getEndAt(), entity.isActive(), entity.getCreatedAt(),
-        entity.getUpdatedAt(), entity.getDeletedAt());
+        entity.getStartAt(), entity.getEndAt(), entity.isActive(), entity.getStatus(),
+        entity.getCreatedAt(), entity.getUpdatedAt(), entity.getDeletedAt());
   }
 }

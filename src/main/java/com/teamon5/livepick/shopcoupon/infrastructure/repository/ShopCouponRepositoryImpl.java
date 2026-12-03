@@ -1,17 +1,29 @@
 package com.teamon5.livepick.shopcoupon.infrastructure.repository;
 
+import com.msa.common.core.page.PageResult;
+import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
+import com.teamon5.livepick.shopcoupon.domain.enums.ShopCouponStatus;
 import com.teamon5.livepick.shopcoupon.domain.model.ShopCoupon;
 import com.teamon5.livepick.shopcoupon.domain.repository.ShopCouponRepository;
+import com.teamon5.livepick.shopcoupon.infrastructure.mysql.entity.ShopCouponEntity;
 import com.teamon5.livepick.shopcoupon.infrastructure.mysql.mapper.ShopCouponEntityMapper;
+import com.teamon5.livepick.shopcoupon.infrastructure.mysql.repository.ShopCouponEntitySpecifications;
 import com.teamon5.livepick.shopcoupon.infrastructure.mysql.repository.ShopCouponJpaRepository;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 @Repository
 @RequiredArgsConstructor
 public class ShopCouponRepositoryImpl implements ShopCouponRepository {
+
+  private static final Sort LATEST_FIRST =
+      Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
 
   private final ShopCouponJpaRepository shopCouponJpaRepository;
 
@@ -25,5 +37,17 @@ public class ShopCouponRepositoryImpl implements ShopCouponRepository {
   public Optional<ShopCoupon> findByShopCouponUuid(UUID shopCouponUuid) {
     return shopCouponJpaRepository.findByShopCouponUuid(shopCouponUuid)
         .map(ShopCouponEntityMapper::toDomain);
+  }
+
+  @Override
+  public PageResult<ShopCoupon> searchByShop(UUID shopId, CouponType couponType,
+      ShopCouponStatus status, int page, int size) {
+    Page<ShopCouponEntity> entities = shopCouponJpaRepository.findAll(
+        ShopCouponEntitySpecifications.searchByShop(shopId, couponType, status),
+        PageRequest.of(page, size, LATEST_FIRST));
+    List<ShopCoupon> shopCoupons = entities.getContent().stream()
+        .map(ShopCouponEntityMapper::toDomain)
+        .toList();
+    return PageResult.of(shopCoupons, page, size, entities.getTotalElements());
   }
 }
