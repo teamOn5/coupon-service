@@ -52,6 +52,13 @@ class ShopCouponTest {
     assertThat(shopCoupon.getStatus()).isEqualTo(expected);
   }
 
+  @ParameterizedTest
+  @MethodSource("soldOutCases")
+  void 발급_수량이_총_발급_수량에_닿으면_소진이다(Integer totalQuantity, int issuedQuantity,
+      boolean expected) {
+    assertThat(restore(totalQuantity, issuedQuantity, null).isSoldOut()).isEqualTo(expected);
+  }
+
   @Test
   void 라이브_쿠폰은_공개_조건_0으로_즉시_공개하도록_생성할_수_있다() {
     ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.LIVE, 0, null, null,
@@ -125,6 +132,13 @@ class ShopCouponTest {
     return ShopCoupon.restore(3L, UUID.randomUUID(), COUPON_ID, SHOP_ID, CouponType.GENERAL, null,
         totalQuantity, issuedQuantity, 1, START, END, false, ShopCouponStatus.INACTIVE, START,
         START.plusHours(1), deletedAt);
+  }
+
+  private static Stream<Arguments> soldOutCases() {
+    return Stream.of(
+        Arguments.of(10, 9, false),
+        Arguments.of(10, 10, true),
+        Arguments.of(null, 1000, false));
   }
 
   private static Stream<Arguments> statusesByPeriod() {

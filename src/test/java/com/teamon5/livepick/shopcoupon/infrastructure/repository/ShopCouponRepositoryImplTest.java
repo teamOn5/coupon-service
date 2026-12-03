@@ -98,6 +98,21 @@ class ShopCouponRepositoryImplTest {
     assertThat(result.totalElements()).isEqualTo(11);
   }
 
+  @Test
+  void 쇼핑몰의_활성_발행을_타입과_상태로_최신순_조회해_도메인_모델로_반환한다() {
+    UUID shopCouponUuid = UUID.randomUUID();
+    Sort latestFirst = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+    given(shopCouponJpaRepository
+        .findAllByShopIdAndCouponTypeAndStatusAndActiveTrueAndDeletedAtIsNull(SHOP_ID,
+            CouponType.GENERAL, ShopCouponStatus.ISSUING, latestFirst))
+        .willReturn(List.of(entity(1L, shopCouponUuid)));
+
+    List<ShopCoupon> result = repository.findActiveByShop(SHOP_ID, CouponType.GENERAL,
+        ShopCouponStatus.ISSUING);
+
+    assertThat(result).extracting(ShopCoupon::getShopCouponUuid).containsExactly(shopCouponUuid);
+  }
+
   private ShopCouponEntity entity(Long id, UUID shopCouponUuid) {
     return new ShopCouponEntity(id, shopCouponUuid, 1L, SHOP_ID, CouponType.GENERAL, null, 100,
         0, 1, NOW, NOW.plusDays(1), true, ShopCouponStatus.ISSUING, NOW, NOW, null);

@@ -84,6 +84,10 @@ public class ShopCoupon {
     return issuePeriod.endAt();
   }
 
+  public boolean isSoldOut() {
+    return totalQuantity != null && issuedQuantity >= totalQuantity;
+  }
+
   // LIVE 쿠폰은 누적 접속자 수가 조건에 닿아야 공개되므로 조건 값이 필요하고, 0은 즉시 공개를 뜻한다.
   private static void validateCouponType(CouponType couponType, Integer unlockViewerCount) {
     boolean valid = couponType == CouponType.LIVE

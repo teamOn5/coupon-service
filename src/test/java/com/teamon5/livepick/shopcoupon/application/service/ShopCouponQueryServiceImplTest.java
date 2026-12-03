@@ -11,6 +11,8 @@ import com.teamon5.livepick.coupon.application.dto.CouponResult;
 import com.teamon5.livepick.coupon.application.service.CouponQueryService;
 import com.teamon5.livepick.coupon.domain.enums.DiscountType;
 import com.teamon5.livepick.coupon.domain.exception.CouponErrorCode;
+import com.teamon5.livepick.couponissue.application.service.UserCouponQueryService;
+import com.teamon5.livepick.shopcoupon.application.dto.ClaimableShopCouponResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSearchCondition;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSummaryResult;
 import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
@@ -21,6 +23,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -31,8 +34,58 @@ class ShopCouponQueryServiceImplTest {
 
   private final ShopCouponRepository shopCouponRepository = mock(ShopCouponRepository.class);
   private final CouponQueryService couponQueryService = mock(CouponQueryService.class);
-  private final ShopCouponQueryService shopCouponQueryService =
-      new ShopCouponQueryServiceImpl(shopCouponRepository, couponQueryService);
+  private final UserCouponQueryService userCouponQueryService =
+      mock(UserCouponQueryService.class);
+  private final ShopCouponQueryService shopCouponQueryService = new ShopCouponQueryServiceImpl(
+      shopCouponRepository, couponQueryService, userCouponQueryService);
+
+  @Test
+  void 받을_수_있는_쿠폰은_활성_일반_발급_중_발행에_쿠폰_정보와_소진_받음_여부를_붙여_반환한다() {
+    UUID userId = UUID.randomUUID();
+    ShopCoupon claimed = shopCoupon(1L, 10L, CouponType.GENERAL, null, 500, 120);
+    ShopCoupon soldOut = shopCoupon(2L, 20L, CouponType.GENERAL, null, 100, 100);
+    CouponResult couponA = coupon("쿠폰 A");
+    CouponResult couponB = coupon("쿠폰 B");
+    given(shopCouponRepository.findActiveByShop(SHOP_ID, CouponType.GENERAL,
+        ShopCouponStatus.ISSUING)).willReturn(List.of(claimed, soldOut));
+    given(couponQueryService.getCouponsByIds(List.of(10L, 20L)))
+        .willReturn(Map.of(10L, couponA, 20L, couponB));
+    given(userCouponQueryService.getClaimedShopCouponIds(userId, List.of(1L, 2L)))
+        .willReturn(Set.of(1L));
+
+    List<ClaimableShopCouponResult> result =
+        shopCouponQueryService.getClaimableShopCoupons(SHOP_ID, userId);
+
+    assertThat(result).extracting(ClaimableShopCouponResult::shopCouponUuid)
+        .containsExactly(claimed.getShopCouponUuid(), soldOut.getShopCouponUuid());
+    assertThat(result).extracting(ClaimableShopCouponResult::coupon)
+        .containsExactly(couponA, couponB);
+    assertThat(result).extracting(ClaimableShopCouponResult::claimed)
+        .containsExactly(true, false);
+    assertThat(result).extracting(ClaimableShopCouponResult::soldOut)
+        .containsExactly(false, true);
+    assertThat(result.get(0).endAt()).isEqualTo(START.plusDays(1));
+  }
+
+  @Test
+  void 비로그인이면_모든_발행을_받지_않은_것으로_반환한다() {
+    given(shopCouponRepository.findActiveByShop(SHOP_ID, CouponType.GENERAL,
+        ShopCouponStatus.ISSUING))
+        .willReturn(List.of(shopCoupon(1L, 10L, CouponType.GENERAL, null, null, 0)));
+    given(couponQueryService.getCouponsByIds(List.of(10L)))
+        .willReturn(Map.of(10L, coupon("쿠폰 A")));
+    given(userCouponQueryService.getClaimedShopCouponIds(null, List.of(1L)))
+        .willReturn(Set.of());
+
+    List<ClaimableShopCouponResult> result =
+        shopCouponQueryService.getClaimableShopCoupons(SHOP_ID, null);
+
+    assertThat(result).singleElement()
+        .satisfies(item -> {
+          assertThat(item.claimed()).isFalse();
+          assertThat(item.soldOut()).isFalse();
+        });
+  }
 
   @Test
   void 발행_목록에_각_발행이_참조하는_쿠폰_정보를_붙여_반환한다() {
@@ -76,8 +129,14 @@ class ShopCouponQueryServiceImplTest {
   }
 
   private ShopCoupon shopCoupon(Long id, Long couponId) {
-    return ShopCoupon.restore(id, UUID.randomUUID(), couponId, SHOP_ID, CouponType.LIVE, 0, 100,
-        5, 1, START, START.plusDays(1), true, ShopCouponStatus.ISSUING, START, START, null);
+    return shopCoupon(id, couponId, CouponType.LIVE, 0, 100, 5);
+  }
+
+  private ShopCoupon shopCoupon(Long id, Long couponId, CouponType couponType,
+      Integer unlockViewerCount, Integer totalQuantity, int issuedQuantity) {
+    return ShopCoupon.restore(id, UUID.randomUUID(), couponId, SHOP_ID, couponType,
+        unlockViewerCount, totalQuantity, issuedQuantity, 1, START, START.plusDays(1), true,
+        ShopCouponStatus.ISSUING, START, START, null);
   }
 
   private CouponResult coupon(String name) {

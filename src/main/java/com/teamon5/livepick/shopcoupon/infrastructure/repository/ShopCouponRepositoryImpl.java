@@ -50,4 +50,15 @@ public class ShopCouponRepositoryImpl implements ShopCouponRepository {
         .toList();
     return PageResult.of(shopCoupons, page, size, entities.getTotalElements());
   }
+
+  @Override
+  public List<ShopCoupon> findActiveByShop(UUID shopId, CouponType couponType,
+      ShopCouponStatus status) {
+    return shopCouponJpaRepository
+        .findAllByShopIdAndCouponTypeAndStatusAndActiveTrueAndDeletedAtIsNull(shopId, couponType,
+            status, LATEST_FIRST)
+        .stream()
+        .map(ShopCouponEntityMapper::toDomain)
+        .toList();
+  }
 }
