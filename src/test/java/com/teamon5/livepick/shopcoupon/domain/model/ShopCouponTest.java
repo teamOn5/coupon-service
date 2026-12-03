@@ -60,6 +60,20 @@ class ShopCouponTest {
   }
 
   @Test
+  void 삭제_일시가_있으면_삭제된_발행이다() {
+    assertThat(restore(10, 0, null).isDeleted()).isFalse();
+    assertThat(restore(10, 0, END).isDeleted()).isTrue();
+  }
+
+  @Test
+  void 발행한_쇼핑몰인지_확인한다() {
+    ShopCoupon shopCoupon = restore(10, 0, null);
+
+    assertThat(shopCoupon.belongsTo(SHOP_ID)).isTrue();
+    assertThat(shopCoupon.belongsTo(UUID.randomUUID())).isFalse();
+  }
+
+  @Test
   void 라이브_쿠폰은_공개_조건_0으로_즉시_공개하도록_생성할_수_있다() {
     ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.LIVE, 0, null, null,
         START, END);

@@ -5,15 +5,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.page.PageResult;
 import com.msa.common.web.exception.GlobalExceptionHandler;
 import com.teamon5.livepick.coupon.application.dto.CouponResult;
 import com.teamon5.livepick.coupon.domain.enums.DiscountType;
+import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponDetailResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSearchCondition;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSummaryResult;
 import com.teamon5.livepick.shopcoupon.application.service.ShopCouponQueryService;
 import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
 import com.teamon5.livepick.shopcoupon.domain.enums.ShopCouponStatus;
+import com.teamon5.livepick.shopcoupon.domain.exception.ShopCouponErrorCode;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -36,6 +39,7 @@ class SellerShopCouponControllerTest {
   private static final LocalDateTime START = LocalDateTime.of(2026, 12, 10, 0, 0);
   private static final UUID SHOP_ID = UUID.randomUUID();
   private static final String PATH = "/api/v1/seller/shops/{shopId}/coupons";
+  private static final String DETAIL_PATH = PATH + "/{shopCouponId}";
 
   @Autowired
   private MockMvc mockMvc;
@@ -111,11 +115,76 @@ class SellerShopCouponControllerTest {
         .andExpect(jsonPath("$.code").value("COMMON4001"));
   }
 
+  @Test
+  void 쿠폰_상세_조회에_성공하면_200과_발행_조건과_쿠폰_정보를_반환한다() throws Exception {
+    UUID shopCouponId = UUID.randomUUID();
+    UUID couponId = UUID.randomUUID();
+    given(shopCouponQueryService.getShopCoupon(SHOP_ID, shopCouponId))
+        .willReturn(new ShopCouponDetailResult(shopCouponId, CouponType.LIVE, 1000, 100, 30, 2,
+            START, START.plusDays(1), true, ShopCouponStatus.ISSUING, START.minusDays(1),
+            coupon(couponId)));
+
+    mockMvc.perform(get(DETAIL_PATH, SHOP_ID, shopCouponId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value("COMMON2000"))
+        .andExpect(jsonPath("$.data.shopCouponId").value(shopCouponId.toString()))
+        .andExpect(jsonPath("$.data.couponId").value(couponId.toString()))
+        .andExpect(jsonPath("$.data.couponType").value("LIVE"))
+        .andExpect(jsonPath("$.data.couponName").value("겨울 니트 20% 할인"))
+        .andExpect(jsonPath("$.data.couponDescription").value("니트 전 상품"))
+        .andExpect(jsonPath("$.data.discountType").value("PERCENT"))
+        .andExpect(jsonPath("$.data.discountAmount").isEmpty())
+        .andExpect(jsonPath("$.data.discountRate").value(20.00))
+        .andExpect(jsonPath("$.data.maxDiscountAmount").value(5000.00))
+        .andExpect(jsonPath("$.data.minimumOrderAmount").value(30000.00))
+        .andExpect(jsonPath("$.data.unlockViewerCount").value(1000))
+        .andExpect(jsonPath("$.data.totalQuantity").value(100))
+        .andExpect(jsonPath("$.data.issuedQuantity").value(30))
+        .andExpect(jsonPath("$.data.perUserLimit").value(2))
+        .andExpect(jsonPath("$.data.startAt").value("2026-12-10T00:00:00"))
+        .andExpect(jsonPath("$.data.endAt").value("2026-12-11T00:00:00"))
+        .andExpect(jsonPath("$.data.isActive").value(true))
+        .andExpect(jsonPath("$.data.status").value("ISSUING"))
+        .andExpect(jsonPath("$.data.createdAt").value("2026-12-09T00:00:00"));
+  }
+
+  @Test
+  void 다른_쇼핑몰의_쿠폰을_상세_조회하면_403을_반환한다() throws Exception {
+    UUID shopCouponId = UUID.randomUUID();
+    given(shopCouponQueryService.getShopCoupon(SHOP_ID, shopCouponId))
+        .willThrow(new BusinessException(ShopCouponErrorCode.SHOP_COUPON_FORBIDDEN));
+
+    mockMvc.perform(get(DETAIL_PATH, SHOP_ID, shopCouponId))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("COUPON4030"));
+  }
+
+  @Test
+  void 없는_쿠폰을_상세_조회하면_404를_반환한다() throws Exception {
+    UUID shopCouponId = UUID.randomUUID();
+    given(shopCouponQueryService.getShopCoupon(SHOP_ID, shopCouponId))
+        .willThrow(new BusinessException(ShopCouponErrorCode.SHOP_COUPON_NOT_FOUND));
+
+    mockMvc.perform(get(DETAIL_PATH, SHOP_ID, shopCouponId))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("COUPON4041"));
+  }
+
+  @Test
+  void 발행_ID가_UUID_형식이_아니면_400을_반환한다() throws Exception {
+    mockMvc.perform(get(DETAIL_PATH, SHOP_ID, "not-a-uuid"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("COMMON4001"));
+  }
+
   private ShopCouponSummaryResult summary(UUID shopCouponId, UUID couponId) {
-    CouponResult coupon = new CouponResult(couponId, "겨울 니트 20% 할인", "니트 전 상품",
+    return new ShopCouponSummaryResult(shopCouponId, CouponType.GENERAL, null, 500, 120, START,
+        START.plusDays(21), ShopCouponStatus.ISSUING, coupon(couponId));
+  }
+
+  private CouponResult coupon(UUID couponId) {
+    return new CouponResult(couponId, "겨울 니트 20% 할인", "니트 전 상품",
         DiscountType.PERCENT, null, new BigDecimal("20.00"), new BigDecimal("5000.00"),
         new BigDecimal("30000.00"), START, START);
-    return new ShopCouponSummaryResult(shopCouponId, CouponType.GENERAL, null, 500, 120, START,
-        START.plusDays(21), ShopCouponStatus.ISSUING, coupon);
   }
 }

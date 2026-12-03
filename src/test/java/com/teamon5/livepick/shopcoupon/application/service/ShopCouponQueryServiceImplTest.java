@@ -13,16 +13,19 @@ import com.teamon5.livepick.coupon.domain.enums.DiscountType;
 import com.teamon5.livepick.coupon.domain.exception.CouponErrorCode;
 import com.teamon5.livepick.couponissue.application.service.UserCouponQueryService;
 import com.teamon5.livepick.shopcoupon.application.dto.ClaimableShopCouponResult;
+import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponDetailResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSearchCondition;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSummaryResult;
 import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
 import com.teamon5.livepick.shopcoupon.domain.enums.ShopCouponStatus;
+import com.teamon5.livepick.shopcoupon.domain.exception.ShopCouponErrorCode;
 import com.teamon5.livepick.shopcoupon.domain.model.ShopCoupon;
 import com.teamon5.livepick.shopcoupon.domain.repository.ShopCouponRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -126,6 +129,67 @@ class ShopCouponQueryServiceImplTest {
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode")
         .isEqualTo(CouponErrorCode.COUPON_NOT_FOUND);
+  }
+
+  @Test
+  void 발행_상세에_발행_조건과_쿠폰_정보를_붙여_반환한다() {
+    ShopCoupon shopCoupon = shopCoupon(1L, 10L, CouponType.GENERAL, null, 500, 120);
+    CouponResult coupon = coupon("쿠폰 A");
+    given(shopCouponRepository.findByShopCouponUuid(shopCoupon.getShopCouponUuid()))
+        .willReturn(Optional.of(shopCoupon));
+    given(couponQueryService.getCouponsByIds(List.of(10L))).willReturn(Map.of(10L, coupon));
+
+    ShopCouponDetailResult result =
+        shopCouponQueryService.getShopCoupon(SHOP_ID, shopCoupon.getShopCouponUuid());
+
+    assertThat(result.shopCouponUuid()).isEqualTo(shopCoupon.getShopCouponUuid());
+    assertThat(result.couponType()).isEqualTo(CouponType.GENERAL);
+    assertThat(result.totalQuantity()).isEqualTo(500);
+    assertThat(result.issuedQuantity()).isEqualTo(120);
+    assertThat(result.perUserLimit()).isEqualTo(1);
+    assertThat(result.active()).isTrue();
+    assertThat(result.status()).isEqualTo(ShopCouponStatus.ISSUING);
+    assertThat(result.createdAt()).isEqualTo(START);
+    assertThat(result.coupon()).isEqualTo(coupon);
+  }
+
+  @Test
+  void 발행이_없으면_SHOP_COUPON_NOT_FOUND_예외() {
+    UUID shopCouponUuid = UUID.randomUUID();
+    given(shopCouponRepository.findByShopCouponUuid(shopCouponUuid)).willReturn(Optional.empty());
+
+    assertShopCouponError(() -> shopCouponQueryService.getShopCoupon(SHOP_ID, shopCouponUuid),
+        ShopCouponErrorCode.SHOP_COUPON_NOT_FOUND);
+  }
+
+  @Test
+  void 삭제된_발행이면_SHOP_COUPON_NOT_FOUND_예외() {
+    ShopCoupon deleted = ShopCoupon.restore(1L, UUID.randomUUID(), 10L, SHOP_ID,
+        CouponType.GENERAL, null, null, 0, 1, START, START.plusDays(1), false,
+        ShopCouponStatus.INACTIVE, START, START, START.plusHours(1));
+    given(shopCouponRepository.findByShopCouponUuid(deleted.getShopCouponUuid()))
+        .willReturn(Optional.of(deleted));
+
+    assertShopCouponError(
+        () -> shopCouponQueryService.getShopCoupon(SHOP_ID, deleted.getShopCouponUuid()),
+        ShopCouponErrorCode.SHOP_COUPON_NOT_FOUND);
+  }
+
+  @Test
+  void 다른_쇼핑몰의_발행이면_SHOP_COUPON_FORBIDDEN_예외() {
+    ShopCoupon shopCoupon = shopCoupon(1L, 10L);
+    given(shopCouponRepository.findByShopCouponUuid(shopCoupon.getShopCouponUuid()))
+        .willReturn(Optional.of(shopCoupon));
+
+    assertShopCouponError(() -> shopCouponQueryService.getShopCoupon(UUID.randomUUID(),
+        shopCoupon.getShopCouponUuid()), ShopCouponErrorCode.SHOP_COUPON_FORBIDDEN);
+  }
+
+  private void assertShopCouponError(Runnable action, ShopCouponErrorCode errorCode) {
+    assertThatThrownBy(action::run)
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode")
+        .isEqualTo(errorCode);
   }
 
   private ShopCoupon shopCoupon(Long id, Long couponId) {

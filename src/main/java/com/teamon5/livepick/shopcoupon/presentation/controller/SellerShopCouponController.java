@@ -5,6 +5,7 @@ import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.shopcoupon.application.service.ShopCouponQueryService;
 import com.teamon5.livepick.shopcoupon.presentation.controller.docs.SellerShopCouponControllerDocs;
+import com.teamon5.livepick.shopcoupon.presentation.dto.ShopCouponDetailResponse;
 import com.teamon5.livepick.shopcoupon.presentation.dto.ShopCouponSearchRequest;
 import com.teamon5.livepick.shopcoupon.presentation.dto.ShopCouponSummaryResponse;
 import jakarta.validation.Valid;
@@ -30,5 +31,13 @@ public class SellerShopCouponController implements SellerShopCouponControllerDoc
       @PathVariable UUID shopId, @Valid @ModelAttribute ShopCouponSearchRequest request) {
     return ApiResponses.ok(shopCouponQueryService.getShopCoupons(request.toCondition(shopId))
         .map(ShopCouponSummaryResponse::from));
+  }
+
+  @Override
+  @GetMapping("/{shopCouponId}")
+  public ResponseEntity<ApiResponse<ShopCouponDetailResponse>> getShopCoupon(
+      @PathVariable UUID shopId, @PathVariable UUID shopCouponId) {
+    return ApiResponses.ok(ShopCouponDetailResponse.from(
+        shopCouponQueryService.getShopCoupon(shopId, shopCouponId)));
   }
 }
