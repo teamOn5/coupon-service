@@ -1,0 +1,146 @@
+package com.teamon5.livepick.shopcoupon.domain.model;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.msa.common.core.error.BusinessException;
+import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
+import com.teamon5.livepick.shopcoupon.domain.exception.ShopCouponErrorCode;
+import java.time.LocalDateTime;
+import java.util.UUID;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+class ShopCouponTest {
+
+  private static final Long COUPON_ID = 1L;
+  private static final UUID SHOP_ID = UUID.randomUUID();
+  private static final LocalDateTime START = LocalDateTime.of(2026, 12, 1, 9, 0);
+  private static final LocalDateTime END = START.plusDays(7);
+
+  @Test
+  void 일반_쿠폰을_생성하면_발급_수량_0_활성_상태로_외부_식별자가_발급된다() {
+    ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.GENERAL, null, 100,
+        2, START, END);
+
+    assertThat(shopCoupon.getId()).isNull();
+    assertThat(shopCoupon.getShopCouponUuid()).isNotNull();
+    assertThat(shopCoupon.getCouponId()).isEqualTo(COUPON_ID);
+    assertThat(shopCoupon.getShopId()).isEqualTo(SHOP_ID);
+    assertThat(shopCoupon.getCouponType()).isEqualTo(CouponType.GENERAL);
+    assertThat(shopCoupon.getUnlockViewerCount()).isNull();
+    assertThat(shopCoupon.getTotalQuantity()).isEqualTo(100);
+    assertThat(shopCoupon.getIssuedQuantity()).isZero();
+    assertThat(shopCoupon.getPerUserLimit()).isEqualTo(2);
+    assertThat(shopCoupon.getStartAt()).isEqualTo(START);
+    assertThat(shopCoupon.getEndAt()).isEqualTo(END);
+    assertThat(shopCoupon.isActive()).isTrue();
+    assertThat(shopCoupon.getDeletedAt()).isNull();
+  }
+
+  @Test
+  void 라이브_쿠폰은_공개_조건_0으로_즉시_공개하도록_생성할_수_있다() {
+    ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.LIVE, 0, null, null,
+        START, END);
+
+    assertThat(shopCoupon.getUnlockViewerCount()).isZero();
+    assertThat(shopCoupon.getTotalQuantity()).isNull();
+  }
+
+  @Test
+  void 인당_발급_제한_없이_생성하면_1로_설정된다() {
+    ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.GENERAL, null, null,
+        null, START, END);
+
+    assertThat(shopCoupon.getPerUserLimit()).isEqualTo(1);
+  }
+
+  @ParameterizedTest
+  @MethodSource("invalidCouponTypes")
+  void 쿠폰_타입과_공개_조건이_맞지_않으면_예외가_발생한다(CouponType couponType,
+      Integer unlockViewerCount) {
+    assertErrorCode(() -> ShopCoupon.create(COUPON_ID, SHOP_ID, couponType, unlockViewerCount,
+        null, null, START, END), ShopCouponErrorCode.INVALID_COUPON_TYPE);
+  }
+
+  @ParameterizedTest
+  @MethodSource("invalidPeriods")
+  void 발급_시작이_종료보다_앞서지_않으면_예외가_발생한다(LocalDateTime startAt,
+      LocalDateTime endAt) {
+    assertErrorCode(() -> ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.GENERAL, null, null,
+        null, startAt, endAt), ShopCouponErrorCode.INVALID_ISSUE_PERIOD);
+  }
+
+  @Test
+  void 총_발급_수량이_1_미만이면_예외가_발생한다() {
+    assertErrorCode(() -> ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.GENERAL, null, 0, null,
+        START, END), ShopCouponErrorCode.INVALID_ISSUE_QUANTITY);
+  }
+
+  @Test
+  void 인당_발급_제한이_1_미만이면_예외가_발생한다() {
+    assertErrorCode(() -> ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.GENERAL, null, null, 0,
+        START, END), ShopCouponErrorCode.INVALID_PER_USER_LIMIT);
+  }
+
+  @ParameterizedTest
+  @MethodSource("invalidIssuedQuantities")
+  void 복원할_발급_수량이_0_미만이거나_총_발급_수량을_넘으면_예외가_발생한다(Integer totalQuantity,
+      int issuedQuantity) {
+    assertErrorCode(() -> restore(totalQuantity, issuedQuantity, null),
+        ShopCouponErrorCode.INVALID_ISSUE_QUANTITY);
+  }
+
+  @Test
+  void 복원하면_id와_발급_수량과_일시가_유지된다() {
+    LocalDateTime deletedAt = END.plusDays(1);
+
+    ShopCoupon shopCoupon = restore(10, 10, deletedAt);
+
+    assertThat(shopCoupon.getId()).isEqualTo(3L);
+    assertThat(shopCoupon.getIssuedQuantity()).isEqualTo(10);
+    assertThat(shopCoupon.isActive()).isFalse();
+    assertThat(shopCoupon.getCreatedAt()).isEqualTo(START);
+    assertThat(shopCoupon.getUpdatedAt()).isEqualTo(START.plusHours(1));
+    assertThat(shopCoupon.getDeletedAt()).isEqualTo(deletedAt);
+  }
+
+  private static ShopCoupon restore(Integer totalQuantity, int issuedQuantity,
+      LocalDateTime deletedAt) {
+    return ShopCoupon.restore(3L, UUID.randomUUID(), COUPON_ID, SHOP_ID, CouponType.GENERAL, null,
+        totalQuantity, issuedQuantity, 1, START, END, false, START, START.plusHours(1),
+        deletedAt);
+  }
+
+  private static Stream<Arguments> invalidCouponTypes() {
+    return Stream.of(
+        Arguments.of(null, null),
+        Arguments.of(CouponType.LIVE, null),
+        Arguments.of(CouponType.LIVE, -1),
+        Arguments.of(CouponType.GENERAL, 0));
+  }
+
+  private static Stream<Arguments> invalidPeriods() {
+    return Stream.of(
+        Arguments.of(null, END),
+        Arguments.of(START, null),
+        Arguments.of(START, START),
+        Arguments.of(END, START));
+  }
+
+  private static Stream<Arguments> invalidIssuedQuantities() {
+    return Stream.of(
+        Arguments.of(null, -1),
+        Arguments.of(10, 11));
+  }
+
+  private void assertErrorCode(Runnable action, ShopCouponErrorCode errorCode) {
+    assertThatThrownBy(action::run)
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode")
+        .isEqualTo(errorCode);
+  }
+}

@@ -53,7 +53,8 @@ MSA 프로젝트(teamOn5)의 COUPON 서버. Java + Spring Boot, 모듈별 레이
 
 ```text
 com.teamon5.livepick
-├── coupon                # 쿠폰 정책: 생성·수정·조회, 할인 방식, 발급 수량, 유효 기간
+├── coupon                # 쿠폰 정책: 생성·수정·조회, 쿠폰명, 할인 방식
+├── shopcoupon            # 쇼핑몰 발행: 쿠폰 타입(GENERAL·LIVE), 발급 수량, 발급 기간, 활성 여부
 ├── couponissue           # 발급: 사용자별 쿠폰 발급, 선착순 수량 제한, 중복 발급 방지
 └── couponusage           # 사용: 주문 적용, 사용 취소(복원), 사용 이력
 ```
@@ -95,7 +96,7 @@ com.teamon5.livepick
 - `presentation`에는 `controller`와 `dto` 패키지만 둔다. `request`, `response` 같은 하위 계층은 만들지 않는다.
 - Swagger 어노테이션(`@Tag`, `@Operation`, `@ApiResponses`, `@Parameter`)은 `controller/docs` 패키지의 `{이름}ControllerDocs` 인터페이스에 두고, Controller가 이를 구현한다. Controller에는 Spring MVC 매핑과 검증 어노테이션만 둔다.
 - 새 도메인은 다음 중 하나 이상에 해당할 때만 추가한다: 기존 도메인과 독립된 쓰기·조회 흐름이 있다, 전용 저장소나 외부 연동이 있다, 변경 주기가 다른 기능과 분리된다. 단순한 필드 추가는 기존 도메인에 둔다.
-- 3개 도메인은 기본 구조를 모두 갖추며, 빈 패키지는 `.gitkeep`으로 유지한다. 폴더 안에 다른 파일이 하나라도 있으면(하위 폴더의 파일 포함) 그 폴더의 `.gitkeep`을 삭제한다. 작업 중 이런 `.gitkeep`을 발견하면 함께 지운다.
+- 4개 도메인은 기본 구조를 모두 갖추며, 빈 패키지는 `.gitkeep`으로 유지한다. 폴더 안에 다른 파일이 하나라도 있으면(하위 폴더의 파일 포함) 그 폴더의 `.gitkeep`을 삭제한다. 작업 중 이런 `.gitkeep`을 발견하면 함께 지운다.
 
 ## 핵심 규칙 요약
 
