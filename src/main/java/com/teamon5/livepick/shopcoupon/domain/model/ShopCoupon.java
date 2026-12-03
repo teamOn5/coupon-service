@@ -1,0 +1,107 @@
+package com.teamon5.livepick.shopcoupon.domain.model;
+
+import com.msa.common.core.error.BusinessException;
+import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
+import com.teamon5.livepick.shopcoupon.domain.exception.ShopCouponErrorCode;
+import java.time.LocalDateTime;
+import java.util.Objects;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+
+@Getter
+public class ShopCoupon {
+
+  private static final int DEFAULT_PER_USER_LIMIT = 1;
+
+  private Long id;
+  private final UUID shopCouponUuid;
+  private final Long couponId;
+  private final UUID shopId;
+  private final CouponType couponType;
+  private final Integer unlockViewerCount;
+  private final Integer totalQuantity;
+  private final int issuedQuantity;
+  private final int perUserLimit;
+
+  @Getter(AccessLevel.NONE)
+  private final IssuePeriod issuePeriod;
+  private final boolean active;
+  private LocalDateTime createdAt;
+  private LocalDateTime updatedAt;
+  private LocalDateTime deletedAt;
+
+  private ShopCoupon(UUID shopCouponUuid, Long couponId, UUID shopId, CouponType couponType,
+      Integer unlockViewerCount, Integer totalQuantity, int issuedQuantity, int perUserLimit,
+      IssuePeriod issuePeriod, boolean active) {
+    validateCouponType(couponType, unlockViewerCount);
+    validateQuantity(totalQuantity, issuedQuantity);
+    validatePerUserLimit(perUserLimit);
+    this.shopCouponUuid = Objects.requireNonNull(shopCouponUuid);
+    this.couponId = Objects.requireNonNull(couponId);
+    this.shopId = Objects.requireNonNull(shopId);
+    this.couponType = couponType;
+    this.unlockViewerCount = unlockViewerCount;
+    this.totalQuantity = totalQuantity;
+    this.issuedQuantity = issuedQuantity;
+    this.perUserLimit = perUserLimit;
+    this.issuePeriod = Objects.requireNonNull(issuePeriod);
+    this.active = active;
+  }
+
+  public static ShopCoupon create(Long couponId, UUID shopId, CouponType couponType,
+      Integer unlockViewerCount, Integer totalQuantity, Integer perUserLimit,
+      LocalDateTime startAt, LocalDateTime endAt) {
+    return new ShopCoupon(UUID.randomUUID(), couponId, shopId, couponType, unlockViewerCount,
+        totalQuantity, 0, perUserLimit == null ? DEFAULT_PER_USER_LIMIT : perUserLimit,
+        new IssuePeriod(startAt, endAt), true);
+  }
+
+  public static ShopCoupon restore(Long id, UUID shopCouponUuid, Long couponId, UUID shopId,
+      CouponType couponType, Integer unlockViewerCount, Integer totalQuantity,
+      int issuedQuantity, int perUserLimit, LocalDateTime startAt, LocalDateTime endAt,
+      boolean active, LocalDateTime createdAt, LocalDateTime updatedAt,
+      LocalDateTime deletedAt) {
+    ShopCoupon shopCoupon = new ShopCoupon(shopCouponUuid, couponId, shopId, couponType,
+        unlockViewerCount, totalQuantity, issuedQuantity, perUserLimit,
+        new IssuePeriod(startAt, endAt), active);
+    shopCoupon.id = id;
+    shopCoupon.createdAt = createdAt;
+    shopCoupon.updatedAt = updatedAt;
+    shopCoupon.deletedAt = deletedAt;
+    return shopCoupon;
+  }
+
+  public LocalDateTime getStartAt() {
+    return issuePeriod.startAt();
+  }
+
+  public LocalDateTime getEndAt() {
+    return issuePeriod.endAt();
+  }
+
+  // LIVE 쿠폰은 누적 접속자 수가 조건에 닿아야 공개되므로 조건 값이 필요하고, 0은 즉시 공개를 뜻한다.
+  private static void validateCouponType(CouponType couponType, Integer unlockViewerCount) {
+    boolean valid = couponType == CouponType.LIVE
+        ? unlockViewerCount != null && unlockViewerCount >= 0
+        : couponType == CouponType.GENERAL && unlockViewerCount == null;
+    if (!valid) {
+      throw new BusinessException(ShopCouponErrorCode.INVALID_COUPON_TYPE);
+    }
+  }
+
+  private static void validateQuantity(Integer totalQuantity, int issuedQuantity) {
+    boolean validTotal = totalQuantity == null || totalQuantity >= 1;
+    boolean validIssued = issuedQuantity >= 0
+        && (totalQuantity == null || issuedQuantity <= totalQuantity);
+    if (!validTotal || !validIssued) {
+      throw new BusinessException(ShopCouponErrorCode.INVALID_ISSUE_QUANTITY);
+    }
+  }
+
+  private static void validatePerUserLimit(int perUserLimit) {
+    if (perUserLimit < 1) {
+      throw new BusinessException(ShopCouponErrorCode.INVALID_PER_USER_LIMIT);
+    }
+  }
+}
