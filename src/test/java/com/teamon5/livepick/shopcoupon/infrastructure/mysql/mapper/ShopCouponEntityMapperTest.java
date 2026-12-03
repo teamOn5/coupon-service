@@ -3,6 +3,7 @@ package com.teamon5.livepick.shopcoupon.infrastructure.mysql.mapper;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
+import com.teamon5.livepick.shopcoupon.domain.enums.ShopCouponStatus;
 import com.teamon5.livepick.shopcoupon.domain.model.ShopCoupon;
 import com.teamon5.livepick.shopcoupon.infrastructure.mysql.entity.ShopCouponEntity;
 import java.time.LocalDateTime;
@@ -33,6 +34,7 @@ class ShopCouponEntityMapperTest {
     assertThat(entity.getStartAt()).isEqualTo(NOW);
     assertThat(entity.getEndAt()).isEqualTo(NOW.plusDays(1));
     assertThat(entity.isActive()).isTrue();
+    assertThat(entity.getStatus()).isEqualTo(shopCoupon.getStatus());
     assertThat(entity.getCreatedAt()).isNull();
     assertThat(entity.getUpdatedAt()).isNull();
     assertThat(entity.getDeletedAt()).isNull();
@@ -41,8 +43,8 @@ class ShopCouponEntityMapperTest {
   @Test
   void 엔티티를_도메인으로_복원하면_id와_상태와_일시가_유지된다() {
     ShopCouponEntity entity = new ShopCouponEntity(5L, UUID.randomUUID(), 1L, UUID.randomUUID(),
-        CouponType.GENERAL, null, null, 7, 1, NOW, NOW.plusDays(1), false, NOW, NOW.plusHours(1),
-        NOW.plusHours(2));
+        CouponType.GENERAL, null, null, 7, 1, NOW, NOW.plusDays(1), false,
+        ShopCouponStatus.INACTIVE, NOW, NOW.plusHours(1), NOW.plusHours(2));
 
     ShopCoupon shopCoupon = ShopCouponEntityMapper.toDomain(entity);
 
@@ -52,6 +54,7 @@ class ShopCouponEntityMapperTest {
     assertThat(shopCoupon.getTotalQuantity()).isNull();
     assertThat(shopCoupon.getIssuedQuantity()).isEqualTo(7);
     assertThat(shopCoupon.isActive()).isFalse();
+    assertThat(shopCoupon.getStatus()).isEqualTo(ShopCouponStatus.INACTIVE);
     assertThat(shopCoupon.getCreatedAt()).isEqualTo(NOW);
     assertThat(shopCoupon.getUpdatedAt()).isEqualTo(NOW.plusHours(1));
     assertThat(shopCoupon.getDeletedAt()).isEqualTo(NOW.plusHours(2));

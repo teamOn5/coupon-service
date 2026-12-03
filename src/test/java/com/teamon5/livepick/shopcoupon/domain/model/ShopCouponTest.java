@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.msa.common.core.error.BusinessException;
 import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
+import com.teamon5.livepick.shopcoupon.domain.enums.ShopCouponStatus;
 import com.teamon5.livepick.shopcoupon.domain.exception.ShopCouponErrorCode;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -39,6 +40,16 @@ class ShopCouponTest {
     assertThat(shopCoupon.getEndAt()).isEqualTo(END);
     assertThat(shopCoupon.isActive()).isTrue();
     assertThat(shopCoupon.getDeletedAt()).isNull();
+  }
+
+  @ParameterizedTest
+  @MethodSource("statusesByPeriod")
+  void 생성하면_현재_시각과_발급_기간으로_상태가_정해진다(LocalDateTime startAt,
+      LocalDateTime endAt, ShopCouponStatus expected) {
+    ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.GENERAL, null, null,
+        null, startAt, endAt);
+
+    assertThat(shopCoupon.getStatus()).isEqualTo(expected);
   }
 
   @Test
@@ -103,6 +114,7 @@ class ShopCouponTest {
     assertThat(shopCoupon.getId()).isEqualTo(3L);
     assertThat(shopCoupon.getIssuedQuantity()).isEqualTo(10);
     assertThat(shopCoupon.isActive()).isFalse();
+    assertThat(shopCoupon.getStatus()).isEqualTo(ShopCouponStatus.INACTIVE);
     assertThat(shopCoupon.getCreatedAt()).isEqualTo(START);
     assertThat(shopCoupon.getUpdatedAt()).isEqualTo(START.plusHours(1));
     assertThat(shopCoupon.getDeletedAt()).isEqualTo(deletedAt);
@@ -111,8 +123,16 @@ class ShopCouponTest {
   private static ShopCoupon restore(Integer totalQuantity, int issuedQuantity,
       LocalDateTime deletedAt) {
     return ShopCoupon.restore(3L, UUID.randomUUID(), COUPON_ID, SHOP_ID, CouponType.GENERAL, null,
-        totalQuantity, issuedQuantity, 1, START, END, false, START, START.plusHours(1),
-        deletedAt);
+        totalQuantity, issuedQuantity, 1, START, END, false, ShopCouponStatus.INACTIVE, START,
+        START.plusHours(1), deletedAt);
+  }
+
+  private static Stream<Arguments> statusesByPeriod() {
+    LocalDateTime now = LocalDateTime.now();
+    return Stream.of(
+        Arguments.of(now.plusDays(1), now.plusDays(2), ShopCouponStatus.SCHEDULED),
+        Arguments.of(now.minusDays(1), now.plusDays(1), ShopCouponStatus.ISSUING),
+        Arguments.of(now.minusDays(2), now.minusDays(1), ShopCouponStatus.ENDED));
   }
 
   private static Stream<Arguments> invalidCouponTypes() {

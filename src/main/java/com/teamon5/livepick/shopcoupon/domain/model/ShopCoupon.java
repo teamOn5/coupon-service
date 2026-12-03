@@ -2,6 +2,7 @@ package com.teamon5.livepick.shopcoupon.domain.model;
 
 import com.msa.common.core.error.BusinessException;
 import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
+import com.teamon5.livepick.shopcoupon.domain.enums.ShopCouponStatus;
 import com.teamon5.livepick.shopcoupon.domain.exception.ShopCouponErrorCode;
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -27,13 +28,14 @@ public class ShopCoupon {
   @Getter(AccessLevel.NONE)
   private final IssuePeriod issuePeriod;
   private final boolean active;
+  private final ShopCouponStatus status;
   private LocalDateTime createdAt;
   private LocalDateTime updatedAt;
   private LocalDateTime deletedAt;
 
   private ShopCoupon(UUID shopCouponUuid, Long couponId, UUID shopId, CouponType couponType,
       Integer unlockViewerCount, Integer totalQuantity, int issuedQuantity, int perUserLimit,
-      IssuePeriod issuePeriod, boolean active) {
+      IssuePeriod issuePeriod, boolean active, ShopCouponStatus status) {
     validateCouponType(couponType, unlockViewerCount);
     validateQuantity(totalQuantity, issuedQuantity);
     validatePerUserLimit(perUserLimit);
@@ -47,24 +49,26 @@ public class ShopCoupon {
     this.perUserLimit = perUserLimit;
     this.issuePeriod = Objects.requireNonNull(issuePeriod);
     this.active = active;
+    this.status = Objects.requireNonNull(status);
   }
 
   public static ShopCoupon create(Long couponId, UUID shopId, CouponType couponType,
       Integer unlockViewerCount, Integer totalQuantity, Integer perUserLimit,
       LocalDateTime startAt, LocalDateTime endAt) {
+    IssuePeriod issuePeriod = new IssuePeriod(startAt, endAt);
     return new ShopCoupon(UUID.randomUUID(), couponId, shopId, couponType, unlockViewerCount,
         totalQuantity, 0, perUserLimit == null ? DEFAULT_PER_USER_LIMIT : perUserLimit,
-        new IssuePeriod(startAt, endAt), true);
+        issuePeriod, true, issuePeriod.statusAt(LocalDateTime.now()));
   }
 
   public static ShopCoupon restore(Long id, UUID shopCouponUuid, Long couponId, UUID shopId,
       CouponType couponType, Integer unlockViewerCount, Integer totalQuantity,
       int issuedQuantity, int perUserLimit, LocalDateTime startAt, LocalDateTime endAt,
-      boolean active, LocalDateTime createdAt, LocalDateTime updatedAt,
+      boolean active, ShopCouponStatus status, LocalDateTime createdAt, LocalDateTime updatedAt,
       LocalDateTime deletedAt) {
     ShopCoupon shopCoupon = new ShopCoupon(shopCouponUuid, couponId, shopId, couponType,
         unlockViewerCount, totalQuantity, issuedQuantity, perUserLimit,
-        new IssuePeriod(startAt, endAt), active);
+        new IssuePeriod(startAt, endAt), active, status);
     shopCoupon.id = id;
     shopCoupon.createdAt = createdAt;
     shopCoupon.updatedAt = updatedAt;
