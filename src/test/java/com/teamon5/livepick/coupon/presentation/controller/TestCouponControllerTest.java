@@ -5,7 +5,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -16,6 +18,7 @@ import com.msa.common.web.exception.GlobalExceptionHandler;
 import com.teamon5.livepick.coupon.application.dto.CouponCreateCommand;
 import com.teamon5.livepick.coupon.application.dto.CouponResult;
 import com.teamon5.livepick.coupon.application.dto.CouponSearchCondition;
+import com.teamon5.livepick.coupon.application.dto.CouponUpdateCommand;
 import com.teamon5.livepick.coupon.application.service.CouponCommandService;
 import com.teamon5.livepick.coupon.application.service.CouponQueryService;
 import com.teamon5.livepick.coupon.domain.enums.DiscountType;
@@ -39,10 +42,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(CouponController.class)
+@WebMvcTest(TestCouponController.class)
 @Import(GlobalExceptionHandler.class)
 @ActiveProfiles("test")
-class CouponControllerTest {
+class TestCouponControllerTest {
 
   private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 1, 10, 0);
 
@@ -64,7 +67,7 @@ class CouponControllerTest {
     given(couponQueryService.getCoupons(condition)).willReturn(PageResult.of(
         List.of(fixedCoupon(first)), 1, 10, 11));
 
-    mockMvc.perform(get("/api/v1/coupons")
+    mockMvc.perform(get("/api/v1/test/coupons")
             .param("couponIds", first + "," + second)
             .param("discountType", "FIXED")
             .param("keyword", "정액")
@@ -85,7 +88,7 @@ class CouponControllerTest {
     given(couponQueryService.getCoupons(new CouponSearchCondition(null, null, null, 0, 20)))
         .willReturn(PageResult.of(List.of(), 0, 20, 0));
 
-    mockMvc.perform(get("/api/v1/coupons"))
+    mockMvc.perform(get("/api/v1/test/coupons"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.page").value(0))
         .andExpect(jsonPath("$.data.size").value(20))
@@ -98,7 +101,7 @@ class CouponControllerTest {
         .mapToObj(i -> UUID.randomUUID().toString())
         .collect(Collectors.joining(","));
 
-    mockMvc.perform(get("/api/v1/coupons").param("couponIds", couponIds))
+    mockMvc.perform(get("/api/v1/test/coupons").param("couponIds", couponIds))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("COMMON4000"));
   }
@@ -110,7 +113,7 @@ class CouponControllerTest {
       ","
   })
   void 쿠폰_ID_목록에_빈_값이_있으면_400을_반환한다(String couponIds) throws Exception {
-    mockMvc.perform(get("/api/v1/coupons").param("couponIds", couponIds))
+    mockMvc.perform(get("/api/v1/test/coupons").param("couponIds", couponIds))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("COMMON4000"));
   }
@@ -124,7 +127,7 @@ class CouponControllerTest {
       "size, 101"
   })
   void 조회_조건이_잘못되면_400을_반환한다(String name, String value) throws Exception {
-    mockMvc.perform(get("/api/v1/coupons").param(name, value))
+    mockMvc.perform(get("/api/v1/test/coupons").param(name, value))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("COMMON4000"));
   }
@@ -136,7 +139,7 @@ class CouponControllerTest {
         "겨울 니트 20% 할인", "니트 전 상품", DiscountType.PERCENT, null, new BigDecimal("20.00"),
         new BigDecimal("5000.00"), new BigDecimal("30000.00"), NOW, NOW));
 
-    mockMvc.perform(get("/api/v1/coupons/{couponId}", couponId))
+    mockMvc.perform(get("/api/v1/test/coupons/{couponId}", couponId))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.code").value("COMMON2000"))
         .andExpect(jsonPath("$.data.couponId").value(couponId.toString()))
@@ -154,14 +157,14 @@ class CouponControllerTest {
     given(couponQueryService.getCoupon(couponId))
         .willThrow(new BusinessException(CouponErrorCode.COUPON_NOT_FOUND));
 
-    mockMvc.perform(get("/api/v1/coupons/{couponId}", couponId))
+    mockMvc.perform(get("/api/v1/test/coupons/{couponId}", couponId))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.code").value("COUPON4040"));
   }
 
   @Test
   void 쿠폰_ID가_UUID_형식이_아니면_400을_반환한다() throws Exception {
-    mockMvc.perform(get("/api/v1/coupons/{couponId}", "not-a-uuid"))
+    mockMvc.perform(get("/api/v1/test/coupons/{couponId}", "not-a-uuid"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("COMMON4001"));
   }
@@ -174,7 +177,7 @@ class CouponControllerTest {
             new BigDecimal("20.00"), new BigDecimal("5000.00"), new BigDecimal("30000.00"), NOW,
             NOW));
 
-    mockMvc.perform(post("/api/v1/coupons").contentType(MediaType.APPLICATION_JSON).content("""
+    mockMvc.perform(post("/api/v1/test/coupons").contentType(MediaType.APPLICATION_JSON).content("""
             {
               "couponName": "겨울 니트 20% 할인",
               "couponDescription": "니트 전 상품",
@@ -198,7 +201,7 @@ class CouponControllerTest {
         new CouponResult(UUID.randomUUID(), "정액 쿠폰", null, DiscountType.FIXED,
             new BigDecimal("3000.00"), null, null, new BigDecimal("0.00"), NOW, NOW));
 
-    mockMvc.perform(post("/api/v1/coupons").contentType(MediaType.APPLICATION_JSON).content("""
+    mockMvc.perform(post("/api/v1/test/coupons").contentType(MediaType.APPLICATION_JSON).content("""
             {"couponName": "정액 쿠폰", "discountType": "FIXED", "discountAmount": 3000}
             """))
         .andExpect(status().isCreated());
@@ -229,7 +232,7 @@ class CouponControllerTest {
           + " \"minimumOrderAmount\": 0.001}"
   })
   void 요청_값이_검증에_실패하면_400을_반환한다(String body) throws Exception {
-    mockMvc.perform(post("/api/v1/coupons").contentType(MediaType.APPLICATION_JSON).content(body))
+    mockMvc.perform(post("/api/v1/test/coupons").contentType(MediaType.APPLICATION_JSON).content(body))
         .andExpect(status().isBadRequest());
 
     verify(couponCommandService, never()).createCoupon(any(CouponCreateCommand.class));
@@ -240,7 +243,7 @@ class CouponControllerTest {
     String body = "{\"couponName\": \"" + "가".repeat(101)
         + "\", \"discountType\": \"FIXED\", \"discountAmount\": 3000}";
 
-    mockMvc.perform(post("/api/v1/coupons").contentType(MediaType.APPLICATION_JSON).content(body))
+    mockMvc.perform(post("/api/v1/test/coupons").contentType(MediaType.APPLICATION_JSON).content(body))
         .andExpect(status().isBadRequest());
 
     verify(couponCommandService, never()).createCoupon(any(CouponCreateCommand.class));
@@ -251,12 +254,73 @@ class CouponControllerTest {
     given(couponCommandService.createCoupon(any(CouponCreateCommand.class)))
         .willThrow(new BusinessException(CouponErrorCode.INVALID_COUPON_DISCOUNT));
 
-    mockMvc.perform(post("/api/v1/coupons").contentType(MediaType.APPLICATION_JSON).content("""
+    mockMvc.perform(post("/api/v1/test/coupons").contentType(MediaType.APPLICATION_JSON).content("""
             {"couponName": "정액 쿠폰", "discountType": "FIXED", "discountAmount": 3000,
              "discountRate": 10}
             """))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("COUPON4002"));
+  }
+
+  @Test
+  void 쿠폰_수정에_성공하면_200과_수정된_쿠폰_정보를_반환한다() throws Exception {
+    UUID couponId = UUID.randomUUID();
+    given(couponCommandService.updateCoupon(new CouponUpdateCommand(couponId,
+        "겨울 니트 30% 할인", null, DiscountType.PERCENT, null, new BigDecimal("30"),
+        new BigDecimal("10000"), new BigDecimal("50000"))))
+        .willReturn(new CouponResult(couponId, "겨울 니트 30% 할인", "니트 전 상품",
+            DiscountType.PERCENT, null, new BigDecimal("30.00"), new BigDecimal("10000.00"),
+            new BigDecimal("50000.00"), NOW, NOW));
+
+    mockMvc.perform(patch("/api/v1/test/coupons/{couponId}", couponId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {"couponName": "겨울 니트 30% 할인", "discountType": "PERCENT",
+                 "discountRate": 30, "maxDiscountAmount": 10000, "minimumOrderAmount": 50000}
+                """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.code").value("COMMON2000"))
+        .andExpect(jsonPath("$.data.couponId").value(couponId.toString()))
+        .andExpect(jsonPath("$.data.couponName").value("겨울 니트 30% 할인"))
+        .andExpect(jsonPath("$.data.discountType").value("PERCENT"))
+        .andExpect(jsonPath("$.data.discountRate").value(30.00))
+        .andExpect(jsonPath("$.data.minimumOrderAmount").value(50000.00));
+  }
+
+  @Test
+  void 정의되지_않은_필드를_보내면_400과_COMMON4003을_반환하고_수정하지_않는다() throws Exception {
+    mockMvc.perform(patch("/api/v1/test/coupons/{couponId}", UUID.randomUUID())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"couponName\": \"새 이름\", \"discountPercent\": 30}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("COMMON4003"));
+
+    verifyNoInteractions(couponCommandService);
+  }
+
+  @Test
+  void 쿠폰명이_100자를_넘으면_400과_COMMON4000을_반환한다() throws Exception {
+    mockMvc.perform(patch("/api/v1/test/coupons/{couponId}", UUID.randomUUID())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"couponName\": \"" + "가".repeat(101) + "\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("COMMON4000"));
+
+    verifyNoInteractions(couponCommandService);
+  }
+
+  @Test
+  void 수정할_쿠폰이_없으면_404와_COUPON4040을_반환한다() throws Exception {
+    UUID couponId = UUID.randomUUID();
+    given(couponCommandService.updateCoupon(new CouponUpdateCommand(couponId, "새 이름", null,
+        null, null, null, null, null)))
+        .willThrow(new BusinessException(CouponErrorCode.COUPON_NOT_FOUND));
+
+    mockMvc.perform(patch("/api/v1/test/coupons/{couponId}", couponId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"couponName\": \"새 이름\"}"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.code").value("COUPON4040"));
   }
 
   private CouponResult fixedCoupon(UUID couponId) {

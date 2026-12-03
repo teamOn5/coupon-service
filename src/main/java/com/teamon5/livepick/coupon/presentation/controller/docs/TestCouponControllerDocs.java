@@ -6,6 +6,7 @@ import com.teamon5.livepick.coupon.presentation.dto.CouponCreateRequest;
 import com.teamon5.livepick.coupon.presentation.dto.CouponDetailResponse;
 import com.teamon5.livepick.coupon.presentation.dto.CouponSearchRequest;
 import com.teamon5.livepick.coupon.presentation.dto.CouponSummaryResponse;
+import com.teamon5.livepick.coupon.presentation.dto.CouponUpdateRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -14,8 +15,8 @@ import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
 
-@Tag(name = "Coupon", description = "공통 쿠폰 API")
-public interface CouponControllerDocs {
+@Tag(name = "Test Coupon", description = "공통 쿠폰 테스트 API. 쿠폰 CRUD는 서비스 내부에서만 쓰며, 이 API는 동작 확인용이다.")
+public interface TestCouponControllerDocs {
 
   @Operation(summary = "쿠폰 목록 조회",
       description = "쿠폰 ID 목록(쉼표 구분, 최대 100개), 할인 방식, 쿠폰명 키워드로 공통 쿠폰을 최신순으로 조회한다.")
@@ -49,4 +50,22 @@ public interface CouponControllerDocs {
   })
   ResponseEntity<ApiResponse<CouponDetailResponse>> getCoupon(
       @Parameter(description = "쿠폰 ID (UUID)", required = true) UUID couponId);
+
+  @Operation(summary = "쿠폰 수정",
+      description = "보낸 필드만 수정하고 보내지 않은 필드는 유지한다. null로 보낸 필드도 보내지 않은"
+          + " 것으로 보고 유지한다. 할인 조건을 바꿀 때는"
+          + " discountType과 유형에 맞는 값(정액: discountAmount, 정률: discountRate와"
+          + " 선택 maxDiscountAmount)을 함께 보내야 하며, 할인 조건 전체가 교체된다.")
+  @ApiResponses({
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+          description = "수정 성공"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
+          description = "쿠폰 ID 형식 오류 (COMMON4001), 입력값 오류 (COMMON4000, COUPON4000~"
+              + "COUPON4003), 정의되지 않은 필드 전달 (COMMON4003)"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
+          description = "쿠폰 없음 (COUPON4040)")
+  })
+  ResponseEntity<ApiResponse<CouponDetailResponse>> updateCoupon(
+      @Parameter(description = "쿠폰 ID (UUID)", required = true) UUID couponId,
+      CouponUpdateRequest request);
 }
