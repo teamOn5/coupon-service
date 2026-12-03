@@ -62,9 +62,9 @@
 - 도메인 전용 에러는 도메인별 enum(`ErrorCode` 구현)에 정의한다. 처음 필요할 때 그 도메인의 `domain/exception` 패키지에 만든다.
   - 이름: `CouponErrorCode`, `CouponIssueErrorCode`, `CouponUsageErrorCode`
   - 상수명: 대문자 SNAKE_CASE
-  - 코드: `COUPON` + HTTP 상태 3자리 + 순번 1자리. 예: `COUPON4040`(NOT_FOUND), `COUPON4090`(CONFLICT)
+  - 코드: `COUPON` + HTTP 상태 3자리 + 순번. 순번은 0~9까지 1자리, 10부터 2자리로 쓴다. 예: `COUPON4040`(NOT_FOUND), `COUPON4090`(CONFLICT), `COUPON40010`(400의 순번 10)
   - 코드의 상태값 3자리는 `status()`와 같아야 한다. status는 400~599 범위, 코드는 서비스 전체에서 중복 불가
-  - 테스트에서 `ErrorCodeValidator.validate(CouponErrorCode.values())`로 검증한다.
+  - 테스트에서 `ErrorCodeValidator.validate(CouponErrorCode.values())`로 검증하고, 다른 도메인 에러 코드와 겹치지 않는지 확인한다.
 - `detail`은 로그용이다. 사용자 응답에는 `errorCode.message()`가 쓰인다.
 - 잘못된 입력, 권한, 외부 서비스 오류 같은 공통 상황에는 `CommonErrorCode`를 쓴다.
 
