@@ -52,7 +52,8 @@ public interface TestCouponControllerDocs {
       @Parameter(description = "쿠폰 ID (UUID)", required = true) UUID couponId);
 
   @Operation(summary = "쿠폰 수정",
-      description = "보낸 필드만 수정하고 보내지 않은 필드는 유지한다. 할인 조건을 바꿀 때는"
+      description = "보낸 필드만 수정하고 보내지 않은 필드는 유지한다. null로 보낸 필드도 보내지 않은"
+          + " 것으로 보고 유지한다. 할인 조건을 바꿀 때는"
           + " discountType과 유형에 맞는 값(정액: discountAmount, 정률: discountRate와"
           + " 선택 maxDiscountAmount)을 함께 보내야 하며, 할인 조건 전체가 교체된다.")
   @ApiResponses({

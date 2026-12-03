@@ -9,6 +9,7 @@ import com.teamon5.livepick.coupon.domain.enums.DiscountType;
 import com.teamon5.livepick.coupon.infrastructure.mysql.entity.CouponEntity;
 import com.teamon5.livepick.coupon.infrastructure.mysql.repository.CouponJpaRepository;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -25,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
@@ -48,6 +50,9 @@ class CouponCommandServiceConcurrencyTest {
 
   @Autowired
   private CouponJpaRepository couponJpaRepository;
+
+  @Autowired
+  private TransactionTemplate transactionTemplate;
 
   @AfterEach
   void tearDown() {
@@ -94,6 +99,53 @@ class CouponCommandServiceConcurrencyTest {
       assertThat(result.discountRate()).isEqualByComparingTo("20");
       assertThat(result.maxDiscountAmount()).isEqualByComparingTo("10000");
     }
+  }
+
+  @Test
+  void 필드마다_같은_값으로_동시에_수정하면_모든_필드가_정확히_그_값으로_바뀐다() throws Exception {
+    UUID couponUuid = couponCommandService.createCoupon(new CouponCreateCommand("원래 이름",
+        "원래 설명", DiscountType.FIXED, new BigDecimal("3000"), null, null, BigDecimal.ZERO))
+        .couponUuid();
+
+    runConcurrently(i -> () -> couponCommandService.updateCoupon(switch (i % 4) {
+      case 0 -> new CouponUpdateCommand(couponUuid, "최종 이름", null, null, null, null, null,
+          null);
+      case 1 -> new CouponUpdateCommand(couponUuid, null, "최종 설명", null, null, null, null,
+          null);
+      case 2 -> new CouponUpdateCommand(couponUuid, null, null, DiscountType.PERCENT, null,
+          new BigDecimal("20"), new BigDecimal("10000"), null);
+      default -> new CouponUpdateCommand(couponUuid, null, null, null, null, null, null,
+          new BigDecimal("15000"));
+    }));
+
+    CouponResult result = couponQueryService.getCoupon(couponUuid);
+    assertThat(result.name()).isEqualTo("최종 이름");
+    assertThat(result.description()).isEqualTo("최종 설명");
+    assertThat(result.minimumOrderAmount()).isEqualByComparingTo("15000");
+    assertThat(result.discountType()).isEqualTo(DiscountType.PERCENT);
+    assertThat(result.discountAmount()).isNull();
+    assertThat(result.discountRate()).isEqualByComparingTo("20");
+    assertThat(result.maxDiscountAmount()).isEqualByComparingTo("10000");
+  }
+
+  @Test
+  void 먼저_구한_수정_시각으로_늦게_수정해도_수정_시각이_과거로_돌아가지_않는다() {
+    UUID couponUuid = couponCommandService.createCoupon(new CouponCreateCommand("원래 이름",
+        null, DiscountType.FIXED, new BigDecimal("3000"), null, null, BigDecimal.ZERO))
+        .couponUuid();
+    LocalDateTime latest = couponQueryService.getCoupon(couponUuid).updatedAt();
+    LocalDateTime earlier = latest.minusMinutes(1);
+
+    transactionTemplate.executeWithoutResult(status -> {
+      couponJpaRepository.updateDetails(couponUuid, "새 이름", null, null, earlier);
+      couponJpaRepository.updateDiscount(couponUuid, DiscountType.FIXED,
+          new BigDecimal("5000"), null, null, earlier);
+    });
+
+    CouponResult result = couponQueryService.getCoupon(couponUuid);
+    assertThat(result.name()).isEqualTo("새 이름");
+    assertThat(result.discountAmount()).isEqualByComparingTo("5000");
+    assertThat(result.updatedAt()).isEqualTo(latest);
   }
 
   private List<CouponResult> runConcurrently(IntFunction<Callable<CouponResult>> task)
