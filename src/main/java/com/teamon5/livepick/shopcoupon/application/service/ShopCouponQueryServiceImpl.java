@@ -45,6 +45,16 @@ public class ShopCouponQueryServiceImpl implements ShopCouponQueryService {
   public ShopCouponDetailResult getShopCoupon(UUID shopId, UUID shopCouponUuid) {
     ShopCoupon shopCoupon = findShopCoupon(shopCouponUuid);
     validateShop(shopCoupon, shopId);
+    return toDetail(shopCoupon);
+  }
+
+  // 서버 간 호출용이라 쇼핑몰 소유 여부는 호출한 서비스가 판단한다.
+  @Override
+  public ShopCouponDetailResult getShopCoupon(UUID shopCouponUuid) {
+    return toDetail(findShopCoupon(shopCouponUuid));
+  }
+
+  private ShopCouponDetailResult toDetail(ShopCoupon shopCoupon) {
     CouponResult coupon = couponQueryService.getCouponsByIds(List.of(shopCoupon.getCouponId()))
         .get(shopCoupon.getCouponId());
     return ShopCouponDetailResult.of(shopCoupon, coupon);

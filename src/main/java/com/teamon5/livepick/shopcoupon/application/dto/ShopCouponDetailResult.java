@@ -9,10 +9,12 @@ import java.util.UUID;
 
 public record ShopCouponDetailResult(
     UUID shopCouponUuid,
+    UUID shopId,
     CouponType couponType,
     Integer unlockViewerCount,
     Integer totalQuantity,
     int issuedQuantity,
+    boolean soldOut,
     int perUserLimit,
     LocalDateTime startAt,
     LocalDateTime endAt,
@@ -22,10 +24,10 @@ public record ShopCouponDetailResult(
     CouponResult coupon) {
 
   public static ShopCouponDetailResult of(ShopCoupon shopCoupon, CouponResult coupon) {
-    return new ShopCouponDetailResult(shopCoupon.getShopCouponUuid(), shopCoupon.getCouponType(),
-        shopCoupon.getUnlockViewerCount(), shopCoupon.getTotalQuantity(),
-        shopCoupon.getIssuedQuantity(), shopCoupon.getPerUserLimit(), shopCoupon.getStartAt(),
-        shopCoupon.getEndAt(), shopCoupon.isActive(), shopCoupon.getStatus(),
-        shopCoupon.getCreatedAt(), coupon);
+    return new ShopCouponDetailResult(shopCoupon.getShopCouponUuid(), shopCoupon.getShopId(),
+        shopCoupon.getCouponType(), shopCoupon.getUnlockViewerCount(),
+        shopCoupon.getTotalQuantity(), shopCoupon.getIssuedQuantity(), shopCoupon.isSoldOut(),
+        shopCoupon.getPerUserLimit(), shopCoupon.getStartAt(), shopCoupon.getEndAt(),
+        shopCoupon.isActive(), shopCoupon.getStatus(), shopCoupon.getCreatedAt(), coupon);
   }
 }

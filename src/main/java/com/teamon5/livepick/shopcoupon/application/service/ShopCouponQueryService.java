@@ -14,5 +14,7 @@ public interface ShopCouponQueryService {
 
   ShopCouponDetailResult getShopCoupon(UUID shopId, UUID shopCouponUuid);
 
+  ShopCouponDetailResult getShopCoupon(UUID shopCouponUuid);
+
   List<ClaimableShopCouponResult> getClaimableShopCoupons(UUID shopId, UUID userId);
 }

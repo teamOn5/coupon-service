@@ -120,9 +120,9 @@ class SellerShopCouponControllerTest {
     UUID shopCouponId = UUID.randomUUID();
     UUID couponId = UUID.randomUUID();
     given(shopCouponQueryService.getShopCoupon(SHOP_ID, shopCouponId))
-        .willReturn(new ShopCouponDetailResult(shopCouponId, CouponType.LIVE, 1000, 100, 30, 2,
-            START, START.plusDays(1), true, ShopCouponStatus.ISSUING, START.minusDays(1),
-            coupon(couponId)));
+        .willReturn(new ShopCouponDetailResult(shopCouponId, SHOP_ID, CouponType.LIVE, 1000, 100,
+            30, false, 2, START, START.plusDays(1), true, ShopCouponStatus.ISSUING,
+            START.minusDays(1), coupon(couponId)));
 
     mockMvc.perform(get(DETAIL_PATH, SHOP_ID, shopCouponId))
         .andExpect(status().isOk())
