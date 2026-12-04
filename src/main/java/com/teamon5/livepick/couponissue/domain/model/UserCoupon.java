@@ -73,6 +73,14 @@ public class UserCoupon {
     return userCoupon;
   }
 
+  // 만료 시 상태를 바꾸는 처리가 없어 기간이 지난 쿠폰도 ISSUED로 저장되어 있으므로 시각으로 판단한다.
+  public UserCouponStatus statusAt(LocalDateTime now) {
+    if (status == UserCouponStatus.ISSUED && !expiresAt.isAfter(now)) {
+      return UserCouponStatus.EXPIRED;
+    }
+    return status;
+  }
+
   private static void validateSource(IssueSource source, UUID liveId) {
     boolean valid = source == IssueSource.LIVE
         ? liveId != null

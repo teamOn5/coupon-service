@@ -11,6 +11,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class CouponSnapshotTest {
@@ -35,6 +36,54 @@ class CouponSnapshotTest {
 
     assertThat(snapshot.discountRate()).isEqualByComparingTo(RATE);
     assertThat(snapshot.maxDiscountAmount()).isNull();
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+      "29999, false",
+      "30000, true"
+  })
+  void 주문_금액이_최소_주문_금액_이상이면_적용할_수_있다(BigDecimal orderAmount, boolean expected) {
+    CouponSnapshot snapshot = new CouponSnapshot("쿠폰", null, DiscountType.FIXED, AMOUNT, null,
+        null, new BigDecimal("30000"));
+
+    assertThat(snapshot.isApplicableTo(orderAmount)).isEqualTo(expected);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+      "3000.50, 10000, 3000",
+      "3000, 2000, 2000"
+  })
+  void 정액_할인액은_원_단위로_내리고_주문_금액을_넘지_않는다(BigDecimal amount,
+      BigDecimal orderAmount, BigDecimal expected) {
+    CouponSnapshot snapshot = new CouponSnapshot("쿠폰", null, DiscountType.FIXED, amount, null,
+        null, BigDecimal.ZERO);
+
+    assertThat(snapshot.discountFor(orderAmount)).isEqualByComparingTo(expected);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+      "20, 5000, 20000, 4000",
+      "20, 5000, 30000, 5000",
+      "10.5, , 9999, 1049",
+      "100, , 7000, 7000"
+  })
+  void 정률_할인액은_원_단위로_내리고_최대_할인_금액을_넘지_않는다(BigDecimal rate,
+      BigDecimal maxAmount, BigDecimal orderAmount, BigDecimal expected) {
+    CouponSnapshot snapshot = new CouponSnapshot("쿠폰", null, DiscountType.PERCENT, null, rate,
+        maxAmount, BigDecimal.ZERO);
+
+    assertThat(snapshot.discountFor(orderAmount)).isEqualByComparingTo(expected);
+  }
+
+  @Test
+  void 최소_주문_금액에_못_미치면_할인액은_0이다() {
+    CouponSnapshot snapshot = new CouponSnapshot("쿠폰", null, DiscountType.PERCENT, null, RATE,
+        null, new BigDecimal("30000"));
+
+    assertThat(snapshot.discountFor(new BigDecimal("29999"))).isZero();
   }
 
   @ParameterizedTest
