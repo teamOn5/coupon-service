@@ -143,9 +143,11 @@ class ShopCouponQueryServiceImplTest {
         shopCouponQueryService.getShopCoupon(SHOP_ID, shopCoupon.getShopCouponUuid());
 
     assertThat(result.shopCouponUuid()).isEqualTo(shopCoupon.getShopCouponUuid());
+    assertThat(result.shopId()).isEqualTo(SHOP_ID);
     assertThat(result.couponType()).isEqualTo(CouponType.GENERAL);
     assertThat(result.totalQuantity()).isEqualTo(500);
     assertThat(result.issuedQuantity()).isEqualTo(120);
+    assertThat(result.soldOut()).isFalse();
     assertThat(result.perUserLimit()).isEqualTo(1);
     assertThat(result.active()).isTrue();
     assertThat(result.status()).isEqualTo(ShopCouponStatus.ISSUING);
@@ -183,6 +185,50 @@ class ShopCouponQueryServiceImplTest {
 
     assertShopCouponError(() -> shopCouponQueryService.getShopCoupon(UUID.randomUUID(),
         shopCoupon.getShopCouponUuid()), ShopCouponErrorCode.SHOP_COUPON_FORBIDDEN);
+  }
+
+  @Test
+  void 발급_수량이_모두_소진되면_상세에_소진으로_반환한다() {
+    ShopCoupon shopCoupon = shopCoupon(1L, 10L, CouponType.LIVE, 1000, 100, 100);
+    given(shopCouponRepository.findByShopCouponUuid(shopCoupon.getShopCouponUuid()))
+        .willReturn(Optional.of(shopCoupon));
+    given(couponQueryService.getCouponsByIds(List.of(10L)))
+        .willReturn(Map.of(10L, coupon("쿠폰 A")));
+
+    ShopCouponDetailResult result =
+        shopCouponQueryService.getShopCoupon(SHOP_ID, shopCoupon.getShopCouponUuid());
+
+    assertThat(result.soldOut()).isTrue();
+  }
+
+  @Test
+  void 내부_상세_조회는_쇼핑몰을_확인하지_않고_발행_조건과_쿠폰_정보를_반환한다() {
+    ShopCoupon shopCoupon = shopCoupon(1L, 10L, CouponType.LIVE, 1000, 100, 30);
+    CouponResult coupon = coupon("쿠폰 A");
+    given(shopCouponRepository.findByShopCouponUuid(shopCoupon.getShopCouponUuid()))
+        .willReturn(Optional.of(shopCoupon));
+    given(couponQueryService.getCouponsByIds(List.of(10L))).willReturn(Map.of(10L, coupon));
+
+    ShopCouponDetailResult result =
+        shopCouponQueryService.getShopCoupon(shopCoupon.getShopCouponUuid());
+
+    assertThat(result.shopCouponUuid()).isEqualTo(shopCoupon.getShopCouponUuid());
+    assertThat(result.shopId()).isEqualTo(SHOP_ID);
+    assertThat(result.unlockViewerCount()).isEqualTo(1000);
+    assertThat(result.soldOut()).isFalse();
+    assertThat(result.coupon()).isEqualTo(coupon);
+  }
+
+  @Test
+  void 내부_상세_조회에서_삭제된_발행이면_SHOP_COUPON_NOT_FOUND_예외() {
+    ShopCoupon deleted = ShopCoupon.restore(1L, UUID.randomUUID(), 10L, SHOP_ID,
+        CouponType.GENERAL, null, null, 0, 1, START, START.plusDays(1), false,
+        ShopCouponStatus.INACTIVE, START, START, START.plusHours(1));
+    given(shopCouponRepository.findByShopCouponUuid(deleted.getShopCouponUuid()))
+        .willReturn(Optional.of(deleted));
+
+    assertShopCouponError(() -> shopCouponQueryService.getShopCoupon(deleted.getShopCouponUuid()),
+        ShopCouponErrorCode.SHOP_COUPON_NOT_FOUND);
   }
 
   private void assertShopCouponError(Runnable action, ShopCouponErrorCode errorCode) {
