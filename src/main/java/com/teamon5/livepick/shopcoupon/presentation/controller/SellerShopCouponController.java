@@ -3,8 +3,10 @@ package com.teamon5.livepick.shopcoupon.presentation.controller;
 import com.msa.common.core.page.PageResult;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
+import com.teamon5.livepick.shopcoupon.application.facade.SellerShopCouponFacade;
 import com.teamon5.livepick.shopcoupon.application.service.ShopCouponQueryService;
 import com.teamon5.livepick.shopcoupon.presentation.controller.docs.SellerShopCouponControllerDocs;
+import com.teamon5.livepick.shopcoupon.presentation.dto.ShopCouponCreateRequest;
 import com.teamon5.livepick.shopcoupon.presentation.dto.ShopCouponDetailResponse;
 import com.teamon5.livepick.shopcoupon.presentation.dto.ShopCouponSearchRequest;
 import com.teamon5.livepick.shopcoupon.presentation.dto.ShopCouponSummaryResponse;
@@ -15,15 +17,29 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/seller/shops/{shopId}/coupons")
+@RequestMapping("/api/v1/seller/coupons/shops/{shopId}")
 @RequiredArgsConstructor
 public class SellerShopCouponController implements SellerShopCouponControllerDocs {
 
   private final ShopCouponQueryService shopCouponQueryService;
+  private final SellerShopCouponFacade sellerShopCouponFacade;
+
+  @Override
+  @PostMapping
+  public ResponseEntity<ApiResponse<ShopCouponDetailResponse>> createShopCoupon(
+      @PathVariable UUID shopId,
+      @RequestHeader("X-User-Id") UUID userId,
+      @Valid @RequestBody ShopCouponCreateRequest request) {
+    return ApiResponses.created(ShopCouponDetailResponse.from(
+        sellerShopCouponFacade.createShopCoupon(userId, request.toCommand(shopId))));
+  }
 
   @Override
   @GetMapping
