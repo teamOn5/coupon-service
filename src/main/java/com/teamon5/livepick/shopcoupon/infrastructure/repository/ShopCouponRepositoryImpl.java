@@ -61,4 +61,9 @@ public class ShopCouponRepositoryImpl implements ShopCouponRepository {
         .map(ShopCouponEntityMapper::toDomain)
         .toList();
   }
+
+  @Override
+  public boolean existsByShopIdAndCouponId(UUID shopId, Long couponId) {
+    return shopCouponJpaRepository.existsByShopIdAndCouponId(shopId, couponId);
+  }
 }

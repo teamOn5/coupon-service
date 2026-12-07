@@ -14,4 +14,6 @@ public interface CouponQueryService {
   PageResult<CouponResult> getCoupons(CouponSearchCondition condition);
 
   Map<Long, CouponResult> getCouponsByIds(Collection<Long> couponIds);
+
+  Long getCouponId(UUID couponUuid);
 }
