@@ -13,7 +13,9 @@ public enum CouponIssueErrorCode implements ErrorCode {
   INVALID_EXPIRES_AT("COUPON40010", HttpStatus.BAD_REQUEST, "만료 시각은 발급 시각보다 뒤여야 합니다."),
   INVALID_USER_COUPON_STATUS("COUPON40011", HttpStatus.BAD_REQUEST,
       "사용자 쿠폰 상태와 주문 정보가 맞지 않습니다."),
-  CLAIM_LIMIT_EXCEEDED("COUPON4090", HttpStatus.CONFLICT, "이미 받은 쿠폰입니다.");
+  CLAIM_LIMIT_EXCEEDED("COUPON4090", HttpStatus.CONFLICT, "이미 받은 쿠폰입니다."),
+  CLAIM_LOCK_BUSY("COUPON4092", HttpStatus.CONFLICT,
+      "요청이 몰려 쿠폰을 받지 못했습니다. 잠시 후 다시 시도해 주세요.");
 
   private final String code;
   private final HttpStatus httpStatus;
