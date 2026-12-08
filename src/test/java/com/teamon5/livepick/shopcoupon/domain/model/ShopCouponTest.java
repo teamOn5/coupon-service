@@ -141,6 +141,43 @@ class ShopCouponTest {
     assertThat(shopCoupon.getDeletedAt()).isEqualTo(deletedAt);
   }
 
+  @Test
+  void 발급_기간_안의_일반_쿠폰은_받을_수_있다() {
+    ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.GENERAL, null, 10,
+        1, START, END);
+
+    shopCoupon.validateClaimableAt(START.plusDays(1));
+  }
+
+  @Test
+  void 라이브_쿠폰은_받을_수_없다() {
+    ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.LIVE, 0, null, null,
+        START, END);
+
+    assertThatThrownBy(() -> shopCoupon.validateClaimableAt(START.plusDays(1)))
+        .isInstanceOf(BusinessException.class)
+        .extracting("errorCode")
+        .isEqualTo(ShopCouponErrorCode.LIVE_COUPON_NOT_CLAIMABLE);
+  }
+
+  @ParameterizedTest
+  @MethodSource("notClaimablePeriods")
+  void 발급_기간_밖이면_받을_수_없다(LocalDateTime now) {
+    ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.GENERAL, null, 10,
+        1, START, END);
+
+    assertErrorCode(() -> shopCoupon.validateClaimableAt(now),
+        ShopCouponErrorCode.SHOP_COUPON_NOT_CLAIMABLE);
+  }
+
+  @Test
+  void 비활성이거나_삭제된_쿠폰은_받을_수_없다() {
+    assertErrorCode(() -> restore(10, 0, null).validateClaimableAt(START.plusDays(1)),
+        ShopCouponErrorCode.SHOP_COUPON_NOT_CLAIMABLE);
+    assertErrorCode(() -> restore(10, 0, END.plusDays(1)).validateClaimableAt(START.plusDays(1)),
+        ShopCouponErrorCode.SHOP_COUPON_NOT_CLAIMABLE);
+  }
+
   private static ShopCoupon restore(Integer totalQuantity, int issuedQuantity,
       LocalDateTime deletedAt) {
     return ShopCoupon.restore(3L, UUID.randomUUID(), COUPON_ID, SHOP_ID, CouponType.GENERAL, null,
@@ -161,6 +198,10 @@ class ShopCouponTest {
         Arguments.of(now.plusDays(1), now.plusDays(2), ShopCouponStatus.SCHEDULED),
         Arguments.of(now.minusDays(1), now.plusDays(1), ShopCouponStatus.ISSUING),
         Arguments.of(now.minusDays(2), now.minusDays(1), ShopCouponStatus.ENDED));
+  }
+
+  private static Stream<LocalDateTime> notClaimablePeriods() {
+    return Stream.of(START.minusMinutes(1), END, END.plusDays(1));
   }
 
   private static Stream<Arguments> invalidCouponTypes() {

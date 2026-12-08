@@ -96,6 +96,16 @@ public class ShopCoupon {
     return this.shopId.equals(shopId);
   }
 
+  // 발급 기간은 status 컬럼이 아니라 현재 시각으로 판단한다. status는 시간이 지나도 갱신되지 않기 때문이다.
+  public void validateClaimableAt(LocalDateTime now) {
+    if (couponType == CouponType.LIVE) {
+      throw new BusinessException(ShopCouponErrorCode.LIVE_COUPON_NOT_CLAIMABLE);
+    }
+    if (isDeleted() || !active || issuePeriod.statusAt(now) != ShopCouponStatus.ISSUING) {
+      throw new BusinessException(ShopCouponErrorCode.SHOP_COUPON_NOT_CLAIMABLE);
+    }
+  }
+
   // LIVE 쿠폰은 누적 접속자 수가 조건에 닿아야 공개되므로 조건 값이 필요하고, 0은 즉시 공개를 뜻한다.
   private static void validateCouponType(CouponType couponType, Integer unlockViewerCount) {
     boolean valid = couponType == CouponType.LIVE

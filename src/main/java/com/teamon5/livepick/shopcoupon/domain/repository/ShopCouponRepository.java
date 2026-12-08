@@ -18,4 +18,6 @@ public interface ShopCouponRepository {
       ShopCouponStatus status, int page, int size);
 
   List<ShopCoupon> findActiveByShop(UUID shopId, CouponType couponType, ShopCouponStatus status);
+
+  boolean increaseIssuedQuantity(Long shopCouponId);
 }

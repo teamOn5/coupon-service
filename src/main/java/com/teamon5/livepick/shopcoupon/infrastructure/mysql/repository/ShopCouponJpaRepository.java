@@ -9,6 +9,9 @@ import java.util.UUID;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ShopCouponJpaRepository extends JpaRepository<ShopCouponEntity, Long>,
     JpaSpecificationExecutor<ShopCouponEntity> {
@@ -17,4 +20,13 @@ public interface ShopCouponJpaRepository extends JpaRepository<ShopCouponEntity,
 
   List<ShopCouponEntity> findAllByShopIdAndCouponTypeAndStatusAndActiveTrueAndDeletedAtIsNull(
       UUID shopId, CouponType couponType, ShopCouponStatus status, Sort sort);
+
+  @Modifying
+  @Query("""
+      UPDATE ShopCouponEntity s
+      SET s.issuedQuantity = s.issuedQuantity + 1
+      WHERE s.id = :shopCouponId
+        AND (s.totalQuantity IS NULL OR s.issuedQuantity < s.totalQuantity)
+      """)
+  int increaseIssuedQuantity(@Param("shopCouponId") Long shopCouponId);
 }

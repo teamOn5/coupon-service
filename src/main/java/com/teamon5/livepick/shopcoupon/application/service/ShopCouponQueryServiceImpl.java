@@ -6,6 +6,7 @@ import com.teamon5.livepick.coupon.application.dto.CouponResult;
 import com.teamon5.livepick.coupon.application.service.CouponQueryService;
 import com.teamon5.livepick.couponissue.application.service.UserCouponQueryService;
 import com.teamon5.livepick.shopcoupon.application.dto.ClaimableShopCouponResult;
+import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponClaimTarget;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponDetailResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSearchCondition;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSummaryResult;
@@ -14,6 +15,7 @@ import com.teamon5.livepick.shopcoupon.domain.enums.ShopCouponStatus;
 import com.teamon5.livepick.shopcoupon.domain.exception.ShopCouponErrorCode;
 import com.teamon5.livepick.shopcoupon.domain.model.ShopCoupon;
 import com.teamon5.livepick.shopcoupon.domain.repository.ShopCouponRepository;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -52,6 +54,13 @@ public class ShopCouponQueryServiceImpl implements ShopCouponQueryService {
   @Override
   public ShopCouponDetailResult getShopCoupon(UUID shopCouponUuid) {
     return toDetail(findShopCoupon(shopCouponUuid));
+  }
+
+  @Override
+  public ShopCouponClaimTarget getClaimTarget(UUID shopCouponUuid, LocalDateTime now) {
+    ShopCoupon shopCoupon = findShopCoupon(shopCouponUuid);
+    shopCoupon.validateClaimableAt(now);
+    return ShopCouponClaimTarget.of(shopCoupon);
   }
 
   private ShopCouponDetailResult toDetail(ShopCoupon shopCoupon) {
