@@ -12,7 +12,8 @@ public enum CouponIssueErrorCode implements ErrorCode {
       "발급 경로는 필수입니다. 라이브 발급은 라이브 ID가 있어야 하고, 일반 발급은 라이브 ID를 둘 수 없습니다."),
   INVALID_EXPIRES_AT("COUPON40010", HttpStatus.BAD_REQUEST, "만료 시각은 발급 시각보다 뒤여야 합니다."),
   INVALID_USER_COUPON_STATUS("COUPON40011", HttpStatus.BAD_REQUEST,
-      "사용자 쿠폰 상태와 주문 정보가 맞지 않습니다.");
+      "사용자 쿠폰 상태와 주문 정보가 맞지 않습니다."),
+  CLAIM_LIMIT_EXCEEDED("COUPON4090", HttpStatus.CONFLICT, "이미 받은 쿠폰입니다.");
 
   private final String code;
   private final HttpStatus httpStatus;
