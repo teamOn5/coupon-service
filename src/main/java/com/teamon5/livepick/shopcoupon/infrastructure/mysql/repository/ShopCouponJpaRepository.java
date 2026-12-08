@@ -21,6 +21,8 @@ public interface ShopCouponJpaRepository extends JpaRepository<ShopCouponEntity,
   List<ShopCouponEntity> findAllByShopIdAndCouponTypeAndStatusAndActiveTrueAndDeletedAtIsNull(
       UUID shopId, CouponType couponType, ShopCouponStatus status, Sort sort);
 
+  boolean existsByShopIdAndCouponId(UUID shopId, Long couponId);
+
   @Modifying
   @Query("""
       UPDATE ShopCouponEntity s

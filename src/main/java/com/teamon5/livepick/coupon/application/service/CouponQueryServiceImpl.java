@@ -38,6 +38,14 @@ public class CouponQueryServiceImpl implements CouponQueryService {
   }
 
   @Override
+  public Long getCouponId(UUID couponUuid) {
+    return couponRepository.findByCouponUuid(couponUuid)
+        .map(Coupon::getId)
+        .orElseThrow(() -> new BusinessException(CouponErrorCode.COUPON_NOT_FOUND,
+            "couponUuid=" + couponUuid));
+  }
+
+  @Override
   public Map<Long, CouponResult> getCouponsByIds(Collection<Long> couponIds) {
     Set<Long> ids = Set.copyOf(couponIds);
     if (ids.isEmpty()) {
