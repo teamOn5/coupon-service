@@ -15,6 +15,8 @@ public interface UserCouponJpaRepository extends JpaRepository<UserCouponEntity,
 
   Optional<UserCouponEntity> findByUserCouponUuid(UUID userCouponUuid);
 
+  long countByShopCouponIdAndUserId(Long shopCouponId, UUID userId);
+
   @Query("""
       SELECT DISTINCT u.shopCouponId
       FROM UserCouponEntity u

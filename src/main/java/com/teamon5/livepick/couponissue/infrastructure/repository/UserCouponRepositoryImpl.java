@@ -46,6 +46,11 @@ public class UserCouponRepositoryImpl implements UserCouponRepository {
   }
 
   @Override
+  public long countByShopCouponIdAndUserId(Long shopCouponId, UUID userId) {
+    return userCouponJpaRepository.countByShopCouponIdAndUserId(shopCouponId, userId);
+  }
+
+  @Override
   public PageResult<UserCoupon> searchByUser(UUID userId, UUID shopId, UserCouponStatus status,
       LocalDateTime now, int page, int size) {
     Page<UserCouponEntity> entities = userCouponJpaRepository.findAll(

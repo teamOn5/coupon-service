@@ -1,0 +1,27 @@
+@host = http://localhost:8102
+@shopCouponId = 33333333-3333-3333-3333-333333333301
+@liveShopCouponId = 33333333-3333-3333-3333-333333333302
+@userId = 44444444-4444-4444-4444-444444444401
+
+### 유저 쿠폰 받기 - 성공 (201)
+POST {{host}}/api/v1/shop-coupons/{{shopCouponId}}/claims
+X-User-Id: {{userId}}
+
+### 유저 쿠폰 받기 - 같은 쿠폰 다시 받기 (409, 인당 제한 초과)
+POST {{host}}/api/v1/shop-coupons/{{shopCouponId}}/claims
+X-User-Id: {{userId}}
+
+### 유저 쿠폰 받기 - LIVE 쿠폰 (400, COUPON40012)
+POST {{host}}/api/v1/shop-coupons/{{liveShopCouponId}}/claims
+X-User-Id: {{userId}}
+
+### 유저 쿠폰 받기 - 로그인 안 함 (401)
+POST {{host}}/api/v1/shop-coupons/{{shopCouponId}}/claims
+
+### 유저 쿠폰 받기 - 없는 쿠폰 (404, COUPON4041)
+POST {{host}}/api/v1/shop-coupons/00000000-0000-0000-0000-000000000000/claims
+X-User-Id: {{userId}}
+
+### 유저 쿠폰 받기 - 쿠폰 ID 형식 오류 (400)
+POST {{host}}/api/v1/shop-coupons/not-a-uuid/claims
+X-User-Id: {{userId}}

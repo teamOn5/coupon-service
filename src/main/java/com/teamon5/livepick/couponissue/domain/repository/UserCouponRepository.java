@@ -17,6 +17,8 @@ public interface UserCouponRepository {
 
   List<Long> findIssuedShopCouponIds(UUID userId, Collection<Long> shopCouponIds);
 
+  long countByShopCouponIdAndUserId(Long shopCouponId, UUID userId);
+
   PageResult<UserCoupon> searchByUser(UUID userId, UUID shopId, UserCouponStatus status,
       LocalDateTime now, int page, int size);
 }
