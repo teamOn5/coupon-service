@@ -178,6 +178,73 @@ class ShopCouponTest {
         ShopCouponErrorCode.SHOP_COUPON_NOT_CLAIMABLE);
   }
 
+  @Test
+  void 발급_전에는_시작_시각과_인당_제한을_바꿀_수_있다() {
+    ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.GENERAL, null, 10,
+        1, START, END);
+    LocalDateTime now = START.minusDays(1);
+
+    ShopCoupon updated = shopCoupon.update(null, 3, START.plusHours(2), null, null, now);
+
+    assertThat(updated.getPerUserLimit()).isEqualTo(3);
+    assertThat(updated.getStartAt()).isEqualTo(START.plusHours(2));
+    assertThat(updated.getStatus()).isEqualTo(ShopCouponStatus.SCHEDULED);
+    assertThat(updated.getShopCouponUuid()).isEqualTo(shopCoupon.getShopCouponUuid());
+  }
+
+  @Test
+  void 발급_전에는_인당_제한을_낮출_수_없다() {
+    ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.GENERAL, null, 10,
+        3, START, END);
+
+    assertErrorCode(() -> shopCoupon.update(null, 2, null, null, null, START.minusDays(1)),
+        ShopCouponErrorCode.SHOP_COUPON_UPDATE_NOT_ALLOWED);
+  }
+
+  @Test
+  void 발급_중에는_시작_시각을_바꿀_수_없다() {
+    ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.GENERAL, null, 10,
+        1, START, END);
+
+    assertErrorCode(() -> shopCoupon.update(null, null, START.minusHours(1), null, null,
+        START.plusDays(1)), ShopCouponErrorCode.SHOP_COUPON_UPDATE_NOT_ALLOWED);
+  }
+
+  @Test
+  void 발급_중에는_종료_시각을_연장만_할_수_있다() {
+    ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.GENERAL, null, 10,
+        1, START, END);
+    LocalDateTime now = START.plusDays(1);
+
+    assertThat(shopCoupon.update(null, null, null, END.plusDays(3), null, now).getEndAt())
+        .isEqualTo(END.plusDays(3));
+    assertErrorCode(() -> shopCoupon.update(null, null, null, END.minusDays(1), null, now),
+        ShopCouponErrorCode.SHOP_COUPON_UPDATE_NOT_ALLOWED);
+  }
+
+  @Test
+  void 종료된_쿠폰은_종료_시각을_바꿀_수_없지만_비활성화는_할_수_있다() {
+    ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.GENERAL, null, 10,
+        1, START, END);
+    LocalDateTime now = END.plusDays(1);
+
+    assertErrorCode(() -> shopCoupon.update(null, null, null, END.plusDays(3), null, now),
+        ShopCouponErrorCode.SHOP_COUPON_UPDATE_NOT_ALLOWED);
+    ShopCoupon inactive = shopCoupon.update(null, null, null, null, false, now);
+    assertThat(inactive.isActive()).isFalse();
+    assertThat(inactive.getStatus()).isEqualTo(ShopCouponStatus.INACTIVE);
+  }
+
+  @Test
+  void 발급_수량은_이미_발급된_수량보다_작게_바꿀_수_없다() {
+    ShopCoupon shopCoupon = restore(10, 4, null);
+    LocalDateTime now = START.plusDays(1);
+
+    assertThat(shopCoupon.update(4, null, null, null, null, now).getTotalQuantity()).isEqualTo(4);
+    assertErrorCode(() -> shopCoupon.update(3, null, null, null, null, now),
+        ShopCouponErrorCode.SHOP_COUPON_UPDATE_NOT_ALLOWED);
+  }
+
   private static ShopCoupon restore(Integer totalQuantity, int issuedQuantity,
       LocalDateTime deletedAt) {
     return ShopCoupon.restore(3L, UUID.randomUUID(), COUPON_ID, SHOP_ID, CouponType.GENERAL, null,

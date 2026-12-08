@@ -68,6 +68,19 @@ class ShopCouponJpaRepositoryIncreaseTest {
     assertThat(shopCouponJpaRepository.increaseIssuedQuantity(shopCoupon.getId())).isZero();
   }
 
+  @Test
+  void 활성_쿠폰을_삭제하면_deletedAt이_채워지고_두_번째_삭제는_실패한다() {
+    ShopCoupon shopCoupon = shopCouponRepository.save(ShopCoupon.create(1L, UUID.randomUUID(),
+        CouponType.GENERAL, null, 10, 1, NOW.minusHours(1), NOW.plusDays(1)));
+
+    LocalDateTime deletedAt = LocalDateTime.of(2026, 12, 8, 10, 0);
+
+    assertThat(shopCouponRepository.softDelete(shopCoupon.getId(), deletedAt)).isTrue();
+    assertThat(shopCouponRepository.softDelete(shopCoupon.getId(), deletedAt)).isFalse();
+    assertThat(shopCouponJpaRepository.findById(shopCoupon.getId()).orElseThrow()
+        .getDeletedAt()).isEqualTo(deletedAt);
+  }
+
   private static ShopCoupon restoreInactive(LocalDateTime deletedAt) {
     return ShopCoupon.restore(null, UUID.randomUUID(), 1L, UUID.randomUUID(),
         CouponType.GENERAL, null, 10, 0, 1, NOW.minusHours(1), NOW.plusDays(1), false,

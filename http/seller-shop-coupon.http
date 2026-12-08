@@ -137,3 +137,71 @@ GET {{host}}/api/v1/seller/coupons/shops/{{shopId}}/00000000-0000-0000-0000-0000
 
 ### 쇼핑몰 쿠폰 상세 조회 - 발행 ID 형식 오류 (400)
 GET {{host}}/api/v1/seller/coupons/shops/{{shopId}}/not-a-uuid
+
+### 내 쿠폰 수정 - 쿠폰명과 설명 (200)
+PATCH {{host}}/api/v1/seller/coupons/shops/{{shopId}}/{{shopCouponId}}
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "couponName": "겨울 니트 25% 할인",
+  "couponDescription": "니트 전 상품 (연장)"
+}
+
+### 내 쿠폰 수정 - 쿠폰명 길이 초과 (400)
+PATCH {{host}}/api/v1/seller/coupons/shops/{{shopId}}/{{shopCouponId}}
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "couponName": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}
+
+### 내 쿠폰 수정 - 발급 수량과 종료 시각 연장 (200)
+PATCH {{host}}/api/v1/seller/coupons/shops/{{shopId}}/{{shopCouponId}}
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "totalQuantity": 800,
+  "endAt": "2027-01-15T14:59:59"
+}
+
+### 내 쿠폰 수정 - 할인 조건 변경 (400, COUPON40014)
+PATCH {{host}}/api/v1/seller/coupons/shops/{{shopId}}/{{shopCouponId}}
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "discountRate": 30
+}
+
+### 내 쿠폰 수정 - 발급 수량을 발급된 수량보다 작게 (발급 1건 이상일 때 400, COUPON40015)
+PATCH {{host}}/api/v1/seller/coupons/shops/{{shopId}}/{{shopCouponId}}
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "totalQuantity": 1
+}
+
+### 내 쿠폰 수정 - 다른 쇼핑몰의 발행 (403)
+PATCH {{host}}/api/v1/seller/coupons/shops/{{otherShopId}}/{{shopCouponId}}
+X-User-Id: {{userId}}
+Content-Type: application/json
+
+{
+  "couponName": "겨울 니트 25% 할인"
+}
+
+### 내 쿠폰 삭제 - 오너 (200)
+DELETE {{host}}/api/v1/seller/coupons/shops/{{shopId}}/{{shopCouponId}}
+X-User-Id: {{userId}}
+
+### 내 쿠폰 삭제 - 이미 삭제된 발행 (404)
+DELETE {{host}}/api/v1/seller/coupons/shops/{{shopId}}/{{shopCouponId}}
+X-User-Id: {{userId}}
+
+### 내 쿠폰 삭제 - 다른 쇼핑몰의 발행 (403)
+DELETE {{host}}/api/v1/seller/coupons/shops/{{otherShopId}}/{{shopCouponId}}
+X-User-Id: {{userId}}
