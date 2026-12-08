@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 public class RedisShopCouponIssueLock implements ShopCouponIssueLock {
 
   private static final Duration LEASE = Duration.ofSeconds(5);
-  private static final Duration WAIT = Duration.ofSeconds(5);
+  private static final Duration WAIT = Duration.ofSeconds(15);
   private static final Duration RETRY_INTERVAL = Duration.ofMillis(20);
   private static final RedisScript<Long> RELEASE_SCRIPT = RedisScript.of("""
       if redis.call('get', KEYS[1]) == ARGV[1] then
