@@ -6,4 +6,6 @@ import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponDetailResult;
 public interface ShopCouponCommandService {
 
   ShopCouponDetailResult createShopCoupon(ShopCouponCreateCommand command);
+
+  void increaseIssuedQuantity(Long shopCouponId);
 }

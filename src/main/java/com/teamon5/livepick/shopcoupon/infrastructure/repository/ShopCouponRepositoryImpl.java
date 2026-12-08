@@ -66,4 +66,9 @@ public class ShopCouponRepositoryImpl implements ShopCouponRepository {
   public boolean existsByShopIdAndCouponId(UUID shopId, Long couponId) {
     return shopCouponJpaRepository.existsByShopIdAndCouponId(shopId, couponId);
   }
+
+  @Override
+  public boolean increaseIssuedQuantity(Long shopCouponId) {
+    return shopCouponJpaRepository.increaseIssuedQuantity(shopCouponId) == 1;
+  }
 }

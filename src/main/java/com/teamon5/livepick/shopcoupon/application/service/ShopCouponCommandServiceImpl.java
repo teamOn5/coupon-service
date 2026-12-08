@@ -39,6 +39,13 @@ public class ShopCouponCommandServiceImpl implements ShopCouponCommandService {
     return ShopCouponDetailResult.of(shopCoupon, coupon);
   }
 
+  @Override
+  public void increaseIssuedQuantity(Long shopCouponId) {
+    if (!shopCouponRepository.increaseIssuedQuantity(shopCouponId)) {
+      throw new BusinessException(ShopCouponErrorCode.SHOP_COUPON_SOLD_OUT);
+    }
+  }
+
   private void validateCouponSource(ShopCouponCreateCommand command) {
     boolean hasCouponId = command.couponUuid() != null;
     if (hasCouponId == command.hasDiscountCondition()) {
