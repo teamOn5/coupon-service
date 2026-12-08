@@ -23,11 +23,13 @@ public interface ShopCouponJpaRepository extends JpaRepository<ShopCouponEntity,
 
   boolean existsByShopIdAndCouponId(UUID shopId, Long couponId);
 
-  @Modifying
+  @Modifying(clearAutomatically = true)
   @Query("""
       UPDATE ShopCouponEntity s
       SET s.issuedQuantity = s.issuedQuantity + 1
       WHERE s.id = :shopCouponId
+        AND s.active = true
+        AND s.deletedAt IS NULL
         AND (s.totalQuantity IS NULL OR s.issuedQuantity < s.totalQuantity)
       """)
   int increaseIssuedQuantity(@Param("shopCouponId") Long shopCouponId);
