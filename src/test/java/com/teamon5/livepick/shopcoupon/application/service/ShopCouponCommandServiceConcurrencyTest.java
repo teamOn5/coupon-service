@@ -2,10 +2,12 @@ package com.teamon5.livepick.shopcoupon.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.msa.common.core.error.BusinessException;
 import com.teamon5.livepick.coupon.domain.enums.DiscountType;
 import com.teamon5.livepick.coupon.infrastructure.mysql.repository.CouponJpaRepository;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponCreateCommand;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponDetailResult;
+import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponUpdateCommand;
 import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
 import com.teamon5.livepick.shopcoupon.infrastructure.mysql.entity.ShopCouponEntity;
 import com.teamon5.livepick.shopcoupon.infrastructure.mysql.repository.ShopCouponJpaRepository;
@@ -87,6 +89,60 @@ class ShopCouponCommandServiceConcurrencyTest {
     assertThat(saved).extracting(ShopCouponEntity::getCouponId).containsOnly(
         saved.get(0).getCouponId());
     assertThat(couponJpaRepository.findAll()).hasSize(1);
+  }
+
+  @Test
+  void 발급_수량을_줄이는_요청이_동시_발급과_겹쳐도_발급_수량이_총_수량을_넘지_않는다() throws Exception {
+    ShopCouponDetailResult base = shopCouponCommandService.createShopCoupon(newCouponCommand());
+    UUID shopCouponUuid = base.shopCouponUuid();
+    Long shopCouponId = shopCouponJpaRepository.findByShopCouponUuid(shopCouponUuid)
+        .orElseThrow().getId();
+    ExecutorService executor = Executors.newFixedThreadPool(REQUEST_COUNT + 1);
+    CountDownLatch start = new CountDownLatch(1);
+    List<Future<Boolean>> claims = new ArrayList<>();
+    Future<Boolean> update;
+
+    try {
+      for (int i = 0; i < REQUEST_COUNT * 2; i++) {
+        claims.add(executor.submit(() -> {
+          start.await();
+          try {
+            shopCouponCommandService.increaseIssuedQuantity(shopCouponId);
+            return true;
+          } catch (BusinessException e) {
+            return false;
+          }
+        }));
+      }
+      update = executor.submit(() -> {
+        start.await();
+        try {
+          shopCouponCommandService.updateShopCoupon(SHOP_ID, shopCouponUuid,
+              new ShopCouponUpdateCommand(null, null, 50, null, null, null, null, false));
+          return true;
+        } catch (BusinessException e) {
+          return false;
+        }
+      });
+      start.countDown();
+
+      long succeededClaims = 0;
+      for (Future<Boolean> claim : claims) {
+        if (claim.get(30, TimeUnit.SECONDS)) {
+          succeededClaims++;
+        }
+      }
+      boolean updated = update.get(30, TimeUnit.SECONDS);
+
+      ShopCouponEntity saved = shopCouponJpaRepository.findById(shopCouponId).orElseThrow();
+      assertThat(saved.getIssuedQuantity()).isEqualTo(succeededClaims);
+      assertThat(saved.getIssuedQuantity()).isLessThanOrEqualTo(saved.getTotalQuantity());
+      if (updated) {
+        assertThat(saved.getTotalQuantity()).isEqualTo(50);
+      }
+    } finally {
+      executor.shutdownNow();
+    }
   }
 
   private List<ShopCouponDetailResult> runConcurrently(

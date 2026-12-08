@@ -9,6 +9,7 @@ import com.teamon5.livepick.shopcoupon.infrastructure.mysql.entity.ShopCouponEnt
 import com.teamon5.livepick.shopcoupon.infrastructure.mysql.mapper.ShopCouponEntityMapper;
 import com.teamon5.livepick.shopcoupon.infrastructure.mysql.repository.ShopCouponEntitySpecifications;
 import com.teamon5.livepick.shopcoupon.infrastructure.mysql.repository.ShopCouponJpaRepository;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,6 +37,12 @@ public class ShopCouponRepositoryImpl implements ShopCouponRepository {
   @Override
   public Optional<ShopCoupon> findByShopCouponUuid(UUID shopCouponUuid) {
     return shopCouponJpaRepository.findByShopCouponUuid(shopCouponUuid)
+        .map(ShopCouponEntityMapper::toDomain);
+  }
+
+  @Override
+  public Optional<ShopCoupon> findByShopCouponUuidForUpdate(UUID shopCouponUuid) {
+    return shopCouponJpaRepository.findByShopCouponUuidForUpdate(shopCouponUuid)
         .map(ShopCouponEntityMapper::toDomain);
   }
 
@@ -70,5 +77,10 @@ public class ShopCouponRepositoryImpl implements ShopCouponRepository {
   @Override
   public boolean increaseIssuedQuantity(Long shopCouponId) {
     return shopCouponJpaRepository.increaseIssuedQuantity(shopCouponId) == 1;
+  }
+
+  @Override
+  public boolean softDelete(Long shopCouponId, LocalDateTime deletedAt) {
+    return shopCouponJpaRepository.softDelete(shopCouponId, deletedAt) == 1;
   }
 }

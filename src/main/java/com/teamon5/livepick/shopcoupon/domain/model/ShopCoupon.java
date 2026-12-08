@@ -106,6 +106,43 @@ public class ShopCoupon {
     }
   }
 
+  // 수정 규칙은 명세를 따른다. 발급 중에는 발급 시작 시각을 바꿀 수 없고 종료 시각은 늘리기만 한다.
+  // 발급 수량 검사는 호출한 쪽에서 쿠폰 행을 잠근 뒤 수행해야 발급과 경합하지 않는다.
+  public ShopCoupon update(Integer nextTotalQuantity, Integer nextPerUserLimit,
+      LocalDateTime nextStartAt, LocalDateTime nextEndAt, Boolean nextActive, LocalDateTime now) {
+    Integer totalQuantity = nextTotalQuantity == null ? this.totalQuantity : nextTotalQuantity;
+    int perUserLimit = nextPerUserLimit == null ? this.perUserLimit : nextPerUserLimit;
+    LocalDateTime startAt = nextStartAt == null ? getStartAt() : nextStartAt;
+    LocalDateTime endAt = nextEndAt == null ? getEndAt() : nextEndAt;
+    boolean active = nextActive == null ? this.active : nextActive;
+    validateUpdatable(totalQuantity, perUserLimit, startAt, endAt, now);
+
+    IssuePeriod issuePeriod = new IssuePeriod(startAt, endAt);
+    ShopCouponStatus status = active ? issuePeriod.statusAt(now) : ShopCouponStatus.INACTIVE;
+    ShopCoupon updated = new ShopCoupon(shopCouponUuid, couponId, shopId, couponType,
+        unlockViewerCount, totalQuantity, issuedQuantity, perUserLimit, issuePeriod, active,
+        status);
+    updated.id = id;
+    updated.createdAt = createdAt;
+    updated.updatedAt = updatedAt;
+    updated.deletedAt = deletedAt;
+    return updated;
+  }
+
+  private void validateUpdatable(Integer totalQuantity, int perUserLimit, LocalDateTime startAt,
+      LocalDateTime endAt, LocalDateTime now) {
+    boolean issuedBeyondTotal = totalQuantity != null && totalQuantity < issuedQuantity;
+    boolean perUserLimitDecreased = perUserLimit < this.perUserLimit;
+    boolean startChangedAfterStart = !startAt.equals(getStartAt()) && !now.isBefore(getStartAt());
+    boolean endChangedWhileEnded = !endAt.equals(getEndAt()) && !now.isBefore(getEndAt());
+    boolean endShortenedWhileIssuing = !endAt.equals(getEndAt()) && endAt.isBefore(getEndAt())
+        && !now.isBefore(getStartAt());
+    if (issuedBeyondTotal || perUserLimitDecreased || startChangedAfterStart
+        || endChangedWhileEnded || endShortenedWhileIssuing) {
+      throw new BusinessException(ShopCouponErrorCode.SHOP_COUPON_UPDATE_NOT_ALLOWED);
+    }
+  }
+
   // LIVE 쿠폰은 누적 접속자 수가 조건에 닿아야 공개되므로 조건 값이 필요하고, 0은 즉시 공개를 뜻한다.
   private static void validateCouponType(CouponType couponType, Integer unlockViewerCount) {
     boolean valid = couponType == CouponType.LIVE

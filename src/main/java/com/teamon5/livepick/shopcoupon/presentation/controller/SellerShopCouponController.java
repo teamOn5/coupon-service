@@ -10,12 +10,15 @@ import com.teamon5.livepick.shopcoupon.presentation.dto.ShopCouponCreateRequest;
 import com.teamon5.livepick.shopcoupon.presentation.dto.ShopCouponDetailResponse;
 import com.teamon5.livepick.shopcoupon.presentation.dto.ShopCouponSearchRequest;
 import com.teamon5.livepick.shopcoupon.presentation.dto.ShopCouponSummaryResponse;
+import com.teamon5.livepick.shopcoupon.presentation.dto.ShopCouponUpdateRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -39,6 +42,28 @@ public class SellerShopCouponController implements SellerShopCouponControllerDoc
       @Valid @RequestBody ShopCouponCreateRequest request) {
     return ApiResponses.created(ShopCouponDetailResponse.from(
         sellerShopCouponFacade.createShopCoupon(userId, request.toCommand(shopId))));
+  }
+
+  @Override
+  @PatchMapping("/{shopCouponId}")
+  public ResponseEntity<ApiResponse<ShopCouponDetailResponse>> updateShopCouponDetails(
+      @PathVariable UUID shopId,
+      @PathVariable UUID shopCouponId,
+      @RequestHeader("X-User-Id") UUID userId,
+      @Valid @RequestBody ShopCouponUpdateRequest request) {
+    return ApiResponses.ok(ShopCouponDetailResponse.from(
+        sellerShopCouponFacade.updateShopCoupon(userId, shopId, shopCouponId,
+            request.toCommand())));
+  }
+
+  @Override
+  @DeleteMapping("/{shopCouponId}")
+  public ResponseEntity<ApiResponse<Void>> deleteShopCoupon(
+      @PathVariable UUID shopId,
+      @PathVariable UUID shopCouponId,
+      @RequestHeader("X-User-Id") UUID userId) {
+    sellerShopCouponFacade.deleteShopCoupon(userId, shopId, shopCouponId);
+    return ApiResponses.ok();
   }
 
   @Override

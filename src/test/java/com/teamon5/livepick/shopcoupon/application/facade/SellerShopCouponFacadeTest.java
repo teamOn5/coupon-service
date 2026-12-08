@@ -15,6 +15,7 @@ import com.teamon5.livepick.coupon.domain.enums.DiscountType;
 import com.teamon5.livepick.shopcoupon.application.client.ShopAuthorizationClient;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponCreateCommand;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponDetailResult;
+import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponUpdateCommand;
 import com.teamon5.livepick.shopcoupon.application.service.ShopCouponCommandService;
 import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
 import java.math.BigDecimal;
@@ -54,6 +55,44 @@ class SellerShopCouponFacadeTest {
         .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode())
             .isEqualTo(CommonErrorCode.FORBIDDEN));
     verify(shopCouponCommandService, never()).createShopCoupon(any());
+  }
+
+  @Test
+  void 오너이면_발행을_삭제를_위임한다() {
+    UUID shopCouponUuid = UUID.randomUUID();
+    given(shopAuthorizationClient.findShopRole(SHOP_ID, USER_ID))
+        .willReturn(Optional.of(ShopRole.OWNER));
+
+    facade.deleteShopCoupon(USER_ID, SHOP_ID, shopCouponUuid);
+
+    verify(shopCouponCommandService).deleteShopCoupon(SHOP_ID, shopCouponUuid);
+  }
+
+  @Test
+  void 관리자지만_오너가_아니면_삭제를_403으로_막고_삭제하지_않는다() {
+    UUID shopCouponUuid = UUID.randomUUID();
+    given(shopAuthorizationClient.findShopRole(SHOP_ID, USER_ID))
+        .willReturn(Optional.of(ShopRole.MEMBER));
+
+    assertThatThrownBy(() -> facade.deleteShopCoupon(USER_ID, SHOP_ID, shopCouponUuid))
+        .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode())
+            .isEqualTo(CommonErrorCode.FORBIDDEN));
+    verify(shopCouponCommandService, never()).deleteShopCoupon(any(), any());
+  }
+
+  @Test
+  void 쇼핑몰_관리자이면_수정을_위임한다() {
+    UUID shopCouponUuid = UUID.randomUUID();
+    ShopCouponDetailResult expected = mock(ShopCouponDetailResult.class);
+    given(shopAuthorizationClient.findShopRole(SHOP_ID, USER_ID))
+        .willReturn(Optional.of(ShopRole.MEMBER));
+    ShopCouponUpdateCommand command = new ShopCouponUpdateCommand("새 이름", null, null, null,
+        null, null, null, false);
+    given(shopCouponCommandService.updateShopCoupon(SHOP_ID, shopCouponUuid, command))
+        .willReturn(expected);
+
+    assertThat(facade.updateShopCoupon(USER_ID, SHOP_ID, shopCouponUuid, command))
+        .isEqualTo(expected);
   }
 
   private ShopCouponCreateCommand command() {
