@@ -1,11 +1,14 @@
 package com.teamon5.livepick.shopcoupon.presentation.controller;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.msa.common.core.error.BusinessException;
+import com.msa.common.core.error.CommonErrorCode;
 import com.msa.common.core.page.PageResult;
 import com.msa.common.web.exception.GlobalExceptionHandler;
 import com.teamon5.livepick.coupon.application.dto.CouponResult;
@@ -13,6 +16,7 @@ import com.teamon5.livepick.coupon.domain.enums.DiscountType;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponDetailResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSearchCondition;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSummaryResult;
+import com.teamon5.livepick.shopcoupon.application.facade.SellerShopCouponFacade;
 import com.teamon5.livepick.shopcoupon.application.service.ShopCouponQueryService;
 import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
 import com.teamon5.livepick.shopcoupon.domain.enums.ShopCouponStatus;
@@ -27,6 +31,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -38,14 +43,78 @@ class SellerShopCouponControllerTest {
 
   private static final LocalDateTime START = LocalDateTime.of(2026, 12, 10, 0, 0);
   private static final UUID SHOP_ID = UUID.randomUUID();
-  private static final String PATH = "/api/v1/seller/shops/{shopId}/coupons";
+  private static final UUID USER_ID = UUID.randomUUID();
+  private static final String PATH = "/api/v1/seller/coupons/shops/{shopId}";
   private static final String DETAIL_PATH = PATH + "/{shopCouponId}";
+  private static final String CREATE_BODY = """
+      {
+        "couponName": "겨울 니트 20% 할인",
+        "couponDescription": "니트 전 상품",
+        "discountType": "PERCENT",
+        "discountRate": 20,
+        "maxDiscountAmount": 5000,
+        "minimumOrderAmount": 30000,
+        "couponType": "GENERAL",
+        "totalQuantity": 500,
+        "perUserLimit": 1,
+        "startAt": "2026-12-10T00:00:00",
+        "endAt": "2026-12-31T14:59:59"
+      }
+      """;
 
   @Autowired
   private MockMvc mockMvc;
 
   @MockitoBean
   private ShopCouponQueryService shopCouponQueryService;
+
+  @MockitoBean
+  private SellerShopCouponFacade sellerShopCouponFacade;
+
+  @Test
+  void 쿠폰_발행에_성공하면_201과_발행_정보를_반환한다() throws Exception {
+    UUID shopCouponId = UUID.randomUUID();
+    UUID couponId = UUID.randomUUID();
+    given(sellerShopCouponFacade.createShopCoupon(any(), any()))
+        .willReturn(new ShopCouponDetailResult(shopCouponId, SHOP_ID, CouponType.GENERAL, null,
+            500, 0, false, 1, START, START.plusDays(21), true, ShopCouponStatus.SCHEDULED,
+            START.minusDays(1), coupon(couponId)));
+
+    mockMvc.perform(post(PATH, SHOP_ID)
+            .header("X-User-Id", USER_ID.toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(CREATE_BODY))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.code").value("COMMON2010"))
+        .andExpect(jsonPath("$.data.shopCouponId").value(shopCouponId.toString()))
+        .andExpect(jsonPath("$.data.couponId").value(couponId.toString()))
+        .andExpect(jsonPath("$.data.status").value("SCHEDULED"));
+  }
+
+  @Test
+  void 발행_조건에_쿠폰_타입이_없으면_400을_반환한다() throws Exception {
+    String body = CREATE_BODY.replace("\"couponType\": \"GENERAL\",", "");
+
+    mockMvc.perform(post(PATH, SHOP_ID)
+            .header("X-User-Id", USER_ID.toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(body))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("COMMON4000"));
+  }
+
+  @Test
+  void 쇼핑몰_관리자가_아니면_403을_반환한다() throws Exception {
+    given(sellerShopCouponFacade.createShopCoupon(any(), any()))
+        .willThrow(new BusinessException(CommonErrorCode.FORBIDDEN));
+
+    mockMvc.perform(post(PATH, SHOP_ID)
+            .header("X-User-Id", USER_ID.toString())
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(CREATE_BODY))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("COMMON4030"));
+  }
 
   @Test
   void 쿠폰_목록_조회에_성공하면_200과_발행_정보와_쿠폰_정보를_반환한다() throws Exception {

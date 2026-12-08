@@ -12,7 +12,7 @@
 | 구분 | 경로 | Controller 예 |
 |---|---|---|
 | 사용자 | `/api/v1/coupons/**` | `CouponController` |
-| 판매자 | `/api/v1/seller/shops/{shopId}/coupons/**` | `SellerCouponController` |
+| 판매자 | `/api/v1/seller/coupons/shops/{shopId}/**` | `SellerShopCouponController` |
 | 관리자 | `/api/v1/admin/coupons/**` | `AdminCouponController` |
 | 내부(서비스 간) | `/internal/v1/coupons/**` | `InternalCouponController` |
 | 테스트 | `/api/v1/test/coupons/**` | `TestCouponController` |
@@ -20,7 +20,7 @@
 - 판매자, 관리자, 내부, 테스트 API는 Controller를 분리한다. 모두 각 도메인의 `presentation/controller`에 둔다.
 - 공통 쿠폰(`Coupon`) CRUD는 서비스 내부에서만 쓰고 공개 API로 제공하지 않는다. 동작 확인용으로 테스트 API만 둔다.
 - 내부 API는 Gateway로 외부에 노출하지 않는 것을 전제로 한다.
-- 판매자 API는 쇼핑몰 하위 리소스로 두고 `shopId`를 경로 변수로 받는다. Gateway는 `/api/v1/seller/shops/*/coupons/**`를 coupon-service로 라우팅해야 한다.
+- 판매자 API는 `shopId`를 경로 변수로 받는다. Gateway는 `/api/v1/seller/coupons/shops/*/**`를 coupon-service로 라우팅해야 한다.
 
 ### 판매자 API 권한 확인
 
