@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -49,8 +50,20 @@ public class ShopCouponRepositoryImpl implements ShopCouponRepository {
   @Override
   public PageResult<ShopCoupon> searchByShop(UUID shopId, CouponType couponType,
       ShopCouponStatus status, int page, int size) {
-    Page<ShopCouponEntity> entities = shopCouponJpaRepository.findAll(
-        ShopCouponEntitySpecifications.searchByShop(shopId, couponType, status),
+    return toPage(ShopCouponEntitySpecifications.searchByShop(shopId, couponType, status),
+        page, size);
+  }
+
+  @Override
+  public PageResult<ShopCoupon> searchAll(UUID shopId, CouponType couponType,
+      ShopCouponStatus status, List<Long> couponIds, boolean includeDeleted, int page, int size) {
+    return toPage(ShopCouponEntitySpecifications.searchAll(shopId, couponType, status, couponIds,
+        includeDeleted), page, size);
+  }
+
+  private PageResult<ShopCoupon> toPage(Specification<ShopCouponEntity> specification, int page,
+      int size) {
+    Page<ShopCouponEntity> entities = shopCouponJpaRepository.findAll(specification,
         PageRequest.of(page, size, LATEST_FIRST));
     List<ShopCoupon> shopCoupons = entities.getContent().stream()
         .map(ShopCouponEntityMapper::toDomain)

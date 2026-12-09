@@ -8,6 +8,7 @@ import com.teamon5.livepick.coupon.domain.exception.CouponErrorCode;
 import com.teamon5.livepick.coupon.domain.model.Coupon;
 import com.teamon5.livepick.coupon.domain.repository.CouponRepository;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -43,6 +44,13 @@ public class CouponQueryServiceImpl implements CouponQueryService {
         .map(Coupon::getId)
         .orElseThrow(() -> new BusinessException(CouponErrorCode.COUPON_NOT_FOUND,
             "couponUuid=" + couponUuid));
+  }
+
+  @Override
+  public List<Long> getCouponIdsByKeyword(String keyword) {
+    return couponRepository.findAllByNameKeyword(keyword).stream()
+        .map(Coupon::getId)
+        .toList();
   }
 
   @Override

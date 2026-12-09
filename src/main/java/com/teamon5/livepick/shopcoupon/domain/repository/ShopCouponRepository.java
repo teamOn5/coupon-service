@@ -20,6 +20,9 @@ public interface ShopCouponRepository {
   PageResult<ShopCoupon> searchByShop(UUID shopId, CouponType couponType,
       ShopCouponStatus status, int page, int size);
 
+  PageResult<ShopCoupon> searchAll(UUID shopId, CouponType couponType, ShopCouponStatus status,
+      List<Long> couponIds, boolean includeDeleted, int page, int size);
+
   List<ShopCoupon> findActiveByShop(UUID shopId, CouponType couponType, ShopCouponStatus status);
 
   boolean existsByShopIdAndCouponId(UUID shopId, Long couponId);

@@ -90,6 +90,16 @@ class CouponRepositoryImplSearchTest {
     assertThat(result.hasNext()).isFalse();
   }
 
+  @Test
+  void 쿠폰명_키워드로_쿠폰_목록을_검색하고_결과가_없으면_빈_목록을_반환한다() {
+    List<Coupon> matched = couponRepository.findAllByNameKeyword("겨울");
+
+    assertThat(matched).extracting(Coupon::getCouponUuid)
+        .containsExactlyInAnyOrder(fixedWithUnderscore.getCouponUuid(),
+            fixedWinter.getCouponUuid());
+    assertThat(couponRepository.findAllByNameKeyword("없는 쿠폰")).isEmpty();
+  }
+
   private Coupon save(Coupon coupon) {
     couponRepository.save(coupon);
     return coupon;

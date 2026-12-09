@@ -5,6 +5,8 @@ import com.msa.common.core.page.PageResult;
 import com.teamon5.livepick.coupon.application.dto.CouponResult;
 import com.teamon5.livepick.coupon.application.service.CouponQueryService;
 import com.teamon5.livepick.couponissue.application.service.UserCouponQueryService;
+import com.teamon5.livepick.shopcoupon.application.dto.AdminShopCouponSearchCondition;
+import com.teamon5.livepick.shopcoupon.application.dto.AdminShopCouponSummaryResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ClaimableShopCouponResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponClaimTarget;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponDetailResult;
@@ -41,6 +43,24 @@ public class ShopCouponQueryServiceImpl implements ShopCouponQueryService {
         shopCoupons.content().stream().map(ShopCoupon::getCouponId).toList());
     return shopCoupons.map(shopCoupon ->
         ShopCouponSummaryResult.of(shopCoupon, coupons.get(shopCoupon.getCouponId())));
+  }
+
+  // 키워드는 쿠폰 도메인에서 쿠폰 ID로 바꿔 발행 조회에 넘긴다. 일치하는 쿠폰이 없으면 발행 조회 없이 빈 결과를 낸다.
+  @Override
+  public PageResult<AdminShopCouponSummaryResult> getAdminShopCoupons(
+      AdminShopCouponSearchCondition condition) {
+    List<Long> couponIds = condition.keyword() == null ? null
+        : couponQueryService.getCouponIdsByKeyword(condition.keyword());
+    if (couponIds != null && couponIds.isEmpty()) {
+      return PageResult.of(List.of(), condition.page(), condition.size(), 0);
+    }
+    PageResult<ShopCoupon> shopCoupons = shopCouponRepository.searchAll(condition.shopId(),
+        condition.couponType(), condition.status(), couponIds, condition.includeDeleted(),
+        condition.page(), condition.size());
+    Map<Long, CouponResult> coupons = couponQueryService.getCouponsByIds(
+        shopCoupons.content().stream().map(ShopCoupon::getCouponId).toList());
+    return shopCoupons.map(shopCoupon ->
+        AdminShopCouponSummaryResult.of(shopCoupon, coupons.get(shopCoupon.getCouponId())));
   }
 
   @Override

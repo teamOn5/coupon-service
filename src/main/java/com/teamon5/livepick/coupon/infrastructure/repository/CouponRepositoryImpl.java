@@ -48,6 +48,14 @@ public class CouponRepositoryImpl implements CouponRepository {
   }
 
   @Override
+  public List<Coupon> findAllByNameKeyword(String keyword) {
+    return couponJpaRepository.findAll(CouponEntitySpecifications.search(null, null, keyword))
+        .stream()
+        .map(CouponEntityMapper::toDomain)
+        .toList();
+  }
+
+  @Override
   public PageResult<Coupon> search(List<UUID> couponUuids, DiscountType discountType,
       String keyword, int page, int size) {
     Page<CouponEntity> entities = couponJpaRepository.findAll(

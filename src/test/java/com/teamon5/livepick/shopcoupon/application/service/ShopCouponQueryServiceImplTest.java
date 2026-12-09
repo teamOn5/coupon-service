@@ -3,7 +3,11 @@ package com.teamon5.livepick.shopcoupon.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.page.PageResult;
@@ -12,6 +16,8 @@ import com.teamon5.livepick.coupon.application.service.CouponQueryService;
 import com.teamon5.livepick.coupon.domain.enums.DiscountType;
 import com.teamon5.livepick.coupon.domain.exception.CouponErrorCode;
 import com.teamon5.livepick.couponissue.application.service.UserCouponQueryService;
+import com.teamon5.livepick.shopcoupon.application.dto.AdminShopCouponSearchCondition;
+import com.teamon5.livepick.shopcoupon.application.dto.AdminShopCouponSummaryResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ClaimableShopCouponResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponDetailResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSearchCondition;
@@ -229,6 +235,63 @@ class ShopCouponQueryServiceImplTest {
 
     assertShopCouponError(() -> shopCouponQueryService.getShopCoupon(deleted.getShopCouponUuid()),
         ShopCouponErrorCode.SHOP_COUPON_NOT_FOUND);
+  }
+
+  @Test
+  void 관리자_조회에_키워드가_없으면_쿠폰_ID_조건_없이_발행을_조회한다() {
+    ShopCoupon shopCoupon = shopCoupon(1L, 10L);
+    given(shopCouponRepository.searchAll(null, null, null, null, false, 0, 20))
+        .willReturn(PageResult.of(List.of(shopCoupon), 0, 20, 1));
+    given(couponQueryService.getCouponsByIds(List.of(10L)))
+        .willReturn(Map.of(10L, coupon("쿠폰 A")));
+
+    PageResult<AdminShopCouponSummaryResult> result =
+        shopCouponQueryService.getAdminShopCoupons(
+            new AdminShopCouponSearchCondition(null, null, null, null, false, 0, 20));
+
+    assertThat(result.content()).extracting(AdminShopCouponSummaryResult::shopCouponUuid)
+        .containsExactly(shopCoupon.getShopCouponUuid());
+    assertThat(result.content()).extracting(AdminShopCouponSummaryResult::shopId)
+        .containsExactly(SHOP_ID);
+    verify(couponQueryService, never()).getCouponIdsByKeyword(any());
+  }
+
+  @Test
+  void 관리자_조회의_키워드에_맞는_쿠폰이_없으면_발행을_조회하지_않고_빈_결과를_반환한다() {
+    given(couponQueryService.getCouponIdsByKeyword("없는 쿠폰")).willReturn(List.of());
+
+    PageResult<AdminShopCouponSummaryResult> result =
+        shopCouponQueryService.getAdminShopCoupons(new AdminShopCouponSearchCondition(
+            SHOP_ID, null, null, "없는 쿠폰", false, 2, 10));
+
+    assertThat(result.content()).isEmpty();
+    assertThat(result.page()).isEqualTo(2);
+    assertThat(result.size()).isEqualTo(10);
+    assertThat(result.totalElements()).isZero();
+    verifyNoInteractions(shopCouponRepository);
+  }
+
+  @Test
+  void 관리자_조회의_키워드는_일치한_쿠폰_ID로_바꿔_발행을_조회하고_삭제_포함_여부를_넘긴다() {
+    ShopCoupon deleted = ShopCoupon.restore(1L, UUID.randomUUID(), 10L, SHOP_ID,
+        CouponType.GENERAL, null, 100, 3, 1, START, START.plusDays(1), true,
+        ShopCouponStatus.INACTIVE, START, START, START.plusHours(1));
+    given(couponQueryService.getCouponIdsByKeyword("니트")).willReturn(List.of(10L));
+    given(shopCouponRepository.searchAll(SHOP_ID, CouponType.GENERAL, ShopCouponStatus.INACTIVE,
+        List.of(10L), true, 0, 20))
+        .willReturn(PageResult.of(List.of(deleted), 0, 20, 1));
+    given(couponQueryService.getCouponsByIds(List.of(10L)))
+        .willReturn(Map.of(10L, coupon("겨울 니트")));
+
+    PageResult<AdminShopCouponSummaryResult> result =
+        shopCouponQueryService.getAdminShopCoupons(new AdminShopCouponSearchCondition(
+            SHOP_ID, CouponType.GENERAL, ShopCouponStatus.INACTIVE, "니트", true, 0, 20));
+
+    assertThat(result.content()).singleElement()
+        .satisfies(item -> {
+          assertThat(item.deletedAt()).isEqualTo(START.plusHours(1));
+          assertThat(item.coupon().name()).isEqualTo("겨울 니트");
+        });
   }
 
   private void assertShopCouponError(Runnable action, ShopCouponErrorCode errorCode) {
