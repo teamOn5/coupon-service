@@ -17,6 +17,8 @@ public interface CouponRepository {
 
   List<Coupon> findAllByIds(Collection<Long> ids);
 
+  List<Coupon> findAllByNameKeyword(String keyword);
+
   PageResult<Coupon> search(List<UUID> couponUuids, DiscountType discountType, String keyword,
       int page, int size);
 

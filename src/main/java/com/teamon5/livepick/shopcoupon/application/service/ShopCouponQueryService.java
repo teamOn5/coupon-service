@@ -1,6 +1,8 @@
 package com.teamon5.livepick.shopcoupon.application.service;
 
 import com.msa.common.core.page.PageResult;
+import com.teamon5.livepick.shopcoupon.application.dto.AdminShopCouponSearchCondition;
+import com.teamon5.livepick.shopcoupon.application.dto.AdminShopCouponSummaryResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ClaimableShopCouponResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponClaimTarget;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponDetailResult;
@@ -13,6 +15,9 @@ import java.util.UUID;
 public interface ShopCouponQueryService {
 
   PageResult<ShopCouponSummaryResult> getShopCoupons(ShopCouponSearchCondition condition);
+
+  PageResult<AdminShopCouponSummaryResult> getAdminShopCoupons(
+      AdminShopCouponSearchCondition condition);
 
   ShopCouponDetailResult getShopCoupon(UUID shopId, UUID shopCouponUuid);
 
