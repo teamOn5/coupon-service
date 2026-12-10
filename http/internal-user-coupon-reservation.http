@@ -1,0 +1,48 @@
+@host = http://localhost:8102
+@userCouponId = 44444444-4444-4444-4444-444444444401
+@userId = 55555555-5555-5555-5555-555555555501
+@shopId = 33333333-3333-3333-3333-333333333301
+@orderId = 66666666-6666-6666-6666-666666666601
+
+### 쿠폰 사용 예약 (내부)
+POST {{host}}/internal/v1/user-coupons/{{userCouponId}}/reservations
+Content-Type: application/json
+
+{
+  "orderId": "{{orderId}}",
+  "userId": "{{userId}}",
+  "shopId": "{{shopId}}",
+  "orderAmount": 49900
+}
+
+### 쿠폰 사용 예약 (내부) - 발행 ID 형식 오류 (400)
+POST {{host}}/internal/v1/user-coupons/not-a-uuid/reservations
+Content-Type: application/json
+
+{
+  "orderId": "{{orderId}}",
+  "userId": "{{userId}}",
+  "shopId": "{{shopId}}",
+  "orderAmount": 49900
+}
+
+### 쿠폰 사용 예약 (내부) - 주문 금액 누락 (400)
+POST {{host}}/internal/v1/user-coupons/{{userCouponId}}/reservations
+Content-Type: application/json
+
+{
+  "orderId": "{{orderId}}",
+  "userId": "{{userId}}",
+  "shopId": "{{shopId}}"
+}
+
+### 쿠폰 사용 예약 (내부) - 없는 쿠폰 (404)
+POST {{host}}/internal/v1/user-coupons/00000000-0000-0000-0000-000000000000/reservations
+Content-Type: application/json
+
+{
+  "orderId": "{{orderId}}",
+  "userId": "{{userId}}",
+  "shopId": "{{shopId}}",
+  "orderAmount": 49900
+}
