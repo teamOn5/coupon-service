@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.msa.common.auth.config.CommonAuthAutoConfiguration;
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.CommonErrorCode;
 import com.msa.common.core.page.PageResult;
@@ -37,7 +38,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(SellerShopCouponController.class)
-@Import(GlobalExceptionHandler.class)
+@Import({GlobalExceptionHandler.class, CommonAuthAutoConfiguration.class})
 @ActiveProfiles("test")
 class SellerShopCouponControllerTest {
 
@@ -81,7 +82,7 @@ class SellerShopCouponControllerTest {
             START.minusDays(1), coupon(couponId)));
 
     mockMvc.perform(post(PATH, SHOP_ID)
-            .header("X-User-Id", USER_ID.toString())
+            .header("X-Account-Id", USER_ID.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .content(CREATE_BODY))
         .andExpect(status().isCreated())
@@ -96,7 +97,7 @@ class SellerShopCouponControllerTest {
     String body = CREATE_BODY.replace("\"couponType\": \"GENERAL\",", "");
 
     mockMvc.perform(post(PATH, SHOP_ID)
-            .header("X-User-Id", USER_ID.toString())
+            .header("X-Account-Id", USER_ID.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .content(body))
         .andExpect(status().isBadRequest())
@@ -109,7 +110,7 @@ class SellerShopCouponControllerTest {
         .willThrow(new BusinessException(CommonErrorCode.FORBIDDEN));
 
     mockMvc.perform(post(PATH, SHOP_ID)
-            .header("X-User-Id", USER_ID.toString())
+            .header("X-Account-Id", USER_ID.toString())
             .contentType(MediaType.APPLICATION_JSON)
             .content(CREATE_BODY))
         .andExpect(status().isForbidden())

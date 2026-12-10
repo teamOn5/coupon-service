@@ -7,7 +7,7 @@
 
 ### 쇼핑몰 쿠폰 발행 - 새 쿠폰 (201)
 POST {{host}}/api/v1/seller/coupons/shops/{{shopId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 Content-Type: application/json
 
 {
@@ -26,7 +26,7 @@ Content-Type: application/json
 
 ### 쇼핑몰 쿠폰 발행 - 기존 쿠폰 다시 발행 (라이브용, 201)
 POST {{host}}/api/v1/seller/coupons/shops/{{shopId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 Content-Type: application/json
 
 {
@@ -41,7 +41,7 @@ Content-Type: application/json
 
 ### 쇼핑몰 쿠폰 발행 - coupon_id와 할인 조건을 함께 보냄 (400)
 POST {{host}}/api/v1/seller/coupons/shops/{{shopId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 Content-Type: application/json
 
 {
@@ -56,7 +56,7 @@ Content-Type: application/json
 
 ### 쇼핑몰 쿠폰 발행 - coupon_id와 할인 조건이 모두 없음 (400)
 POST {{host}}/api/v1/seller/coupons/shops/{{shopId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 Content-Type: application/json
 
 {
@@ -67,7 +67,7 @@ Content-Type: application/json
 
 ### 쇼핑몰 쿠폰 발행 - 발행 기간 역전 (400)
 POST {{host}}/api/v1/seller/coupons/shops/{{shopId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 Content-Type: application/json
 
 {
@@ -81,7 +81,7 @@ Content-Type: application/json
 
 ### 쇼핑몰 쿠폰 발행 - 라이브 쿠폰인데 공개 조건 누락 (400)
 POST {{host}}/api/v1/seller/coupons/shops/{{shopId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 Content-Type: application/json
 
 {
@@ -95,7 +95,7 @@ Content-Type: application/json
 
 ### 쇼핑몰 쿠폰 발행 - 없는 쿠폰을 다시 발행 (404)
 POST {{host}}/api/v1/seller/coupons/shops/{{shopId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 Content-Type: application/json
 
 {
@@ -140,7 +140,7 @@ GET {{host}}/api/v1/seller/coupons/shops/{{shopId}}/not-a-uuid
 
 ### 내 쿠폰 수정 - 쿠폰명과 설명 (200)
 PATCH {{host}}/api/v1/seller/coupons/shops/{{shopId}}/{{shopCouponId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 Content-Type: application/json
 
 {
@@ -150,7 +150,7 @@ Content-Type: application/json
 
 ### 내 쿠폰 수정 - 쿠폰명 길이 초과 (400)
 PATCH {{host}}/api/v1/seller/coupons/shops/{{shopId}}/{{shopCouponId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 Content-Type: application/json
 
 {
@@ -159,7 +159,7 @@ Content-Type: application/json
 
 ### 내 쿠폰 수정 - 발급 수량과 종료 시각 연장 (200)
 PATCH {{host}}/api/v1/seller/coupons/shops/{{shopId}}/{{shopCouponId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 Content-Type: application/json
 
 {
@@ -169,7 +169,7 @@ Content-Type: application/json
 
 ### 내 쿠폰 수정 - 할인 조건 변경 (400, COUPON40014)
 PATCH {{host}}/api/v1/seller/coupons/shops/{{shopId}}/{{shopCouponId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 Content-Type: application/json
 
 {
@@ -178,7 +178,7 @@ Content-Type: application/json
 
 ### 내 쿠폰 수정 - 발급 수량을 발급된 수량보다 작게 (발급 1건 이상일 때 400, COUPON40015)
 PATCH {{host}}/api/v1/seller/coupons/shops/{{shopId}}/{{shopCouponId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 Content-Type: application/json
 
 {
@@ -187,7 +187,7 @@ Content-Type: application/json
 
 ### 내 쿠폰 수정 - 다른 쇼핑몰의 발행 (403)
 PATCH {{host}}/api/v1/seller/coupons/shops/{{otherShopId}}/{{shopCouponId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 Content-Type: application/json
 
 {
@@ -196,12 +196,12 @@ Content-Type: application/json
 
 ### 내 쿠폰 삭제 - 오너 (200)
 DELETE {{host}}/api/v1/seller/coupons/shops/{{shopId}}/{{shopCouponId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### 내 쿠폰 삭제 - 이미 삭제된 발행 (404)
 DELETE {{host}}/api/v1/seller/coupons/shops/{{shopId}}/{{shopCouponId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### 내 쿠폰 삭제 - 다른 쇼핑몰의 발행 (403)
 DELETE {{host}}/api/v1/seller/coupons/shops/{{otherShopId}}/{{shopCouponId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}

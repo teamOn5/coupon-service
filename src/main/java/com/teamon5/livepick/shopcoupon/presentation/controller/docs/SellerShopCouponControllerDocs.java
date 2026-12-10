@@ -1,5 +1,6 @@
 package com.teamon5.livepick.shopcoupon.presentation.controller.docs;
 
+import com.msa.common.auth.AuthUser;
 import com.msa.common.core.page.PageResult;
 import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.shopcoupon.presentation.dto.ShopCouponCreateRequest;
@@ -37,7 +38,7 @@ public interface SellerShopCouponControllerDocs {
   })
   ResponseEntity<ApiResponse<ShopCouponDetailResponse>> createShopCoupon(
       @Parameter(description = "쇼핑몰 ID (UUID)", required = true) UUID shopId,
-      @Parameter(description = "요청자 사용자 ID (X-User-Id)", required = true) UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       ShopCouponCreateRequest request);
 
   @Operation(summary = "내 쿠폰 수정",
@@ -58,8 +59,8 @@ public interface SellerShopCouponControllerDocs {
   })
   ResponseEntity<ApiResponse<ShopCouponDetailResponse>> updateShopCouponDetails(
       @Parameter(description = "쇼핑몰 ID (UUID)", required = true) UUID shopId,
-      @Parameter(description = "요청자 사용자 ID (X-User-Id)", required = true) UUID userId,
       @Parameter(description = "발행 ID (UUID)", required = true) UUID shopCouponId,
+      @Parameter(hidden = true) AuthUser user,
       ShopCouponUpdateRequest request);
 
   @Operation(summary = "내 쿠폰 삭제",
@@ -75,8 +76,8 @@ public interface SellerShopCouponControllerDocs {
   })
   ResponseEntity<ApiResponse<Void>> deleteShopCoupon(
       @Parameter(description = "쇼핑몰 ID (UUID)", required = true) UUID shopId,
-      @Parameter(description = "요청자 사용자 ID (X-User-Id)", required = true) UUID userId,
-      @Parameter(description = "발행 ID (UUID)", required = true) UUID shopCouponId);
+      @Parameter(description = "발행 ID (UUID)", required = true) UUID shopCouponId,
+      @Parameter(hidden = true) AuthUser user);
 
   @Operation(summary = "내 쿠폰 목록 조회",
       description = "쇼핑몰에 발행한 쿠폰을 최신순으로 조회한다. 삭제된 발행은 제외한다."
