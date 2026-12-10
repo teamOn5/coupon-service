@@ -2,7 +2,9 @@ package com.teamon5.livepick.shopcoupon.presentation.controller;
 
 import com.msa.common.auth.AuthUser;
 import com.msa.common.auth.CurrentUser;
+import com.msa.common.auth.RequireRole;
 import com.msa.common.core.page.PageResult;
+import com.msa.common.core.type.UserRole;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.shopcoupon.application.facade.SellerShopCouponFacade;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/seller/coupons/shops/{shopId}")
+@RequireRole(UserRole.SELLER)
 @RequiredArgsConstructor
 public class SellerShopCouponController implements SellerShopCouponControllerDocs {
 
