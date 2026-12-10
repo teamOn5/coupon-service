@@ -6,6 +6,7 @@ import com.teamon5.livepick.shopcoupon.application.dto.AdminShopCouponSummaryRes
 import com.teamon5.livepick.shopcoupon.application.dto.ClaimableShopCouponResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponClaimTarget;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponDetailResult;
+import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponIssueTarget;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSearchCondition;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSummaryResult;
 import java.time.LocalDateTime;
@@ -26,4 +27,6 @@ public interface ShopCouponQueryService {
   List<ClaimableShopCouponResult> getClaimableShopCoupons(UUID shopId, UUID userId);
 
   ShopCouponClaimTarget getClaimTarget(UUID shopCouponUuid, LocalDateTime now);
+
+  ShopCouponIssueTarget getIssueTarget(UUID shopCouponUuid, LocalDateTime now);
 }

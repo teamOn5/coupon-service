@@ -10,6 +10,7 @@ import com.teamon5.livepick.shopcoupon.application.dto.AdminShopCouponSummaryRes
 import com.teamon5.livepick.shopcoupon.application.dto.ClaimableShopCouponResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponClaimTarget;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponDetailResult;
+import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponIssueTarget;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSearchCondition;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponSummaryResult;
 import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
@@ -81,6 +82,15 @@ public class ShopCouponQueryServiceImpl implements ShopCouponQueryService {
     ShopCoupon shopCoupon = findShopCoupon(shopCouponUuid);
     shopCoupon.validateClaimableAt(now);
     return ShopCouponClaimTarget.of(shopCoupon);
+  }
+
+  // 삭제된 쿠폰은 404가 아니라 발급 불가(COUPON40013)로 응답해야 해서 삭제 필터 없이 찾는다.
+  @Override
+  public ShopCouponIssueTarget getIssueTarget(UUID shopCouponUuid, LocalDateTime now) {
+    ShopCoupon shopCoupon = shopCouponRepository.findByShopCouponUuid(shopCouponUuid)
+        .orElseThrow(() -> new BusinessException(ShopCouponErrorCode.SHOP_COUPON_NOT_FOUND));
+    shopCoupon.validateIssuableAt(now);
+    return ShopCouponIssueTarget.of(shopCoupon);
   }
 
   private ShopCouponDetailResult toDetail(ShopCoupon shopCoupon) {

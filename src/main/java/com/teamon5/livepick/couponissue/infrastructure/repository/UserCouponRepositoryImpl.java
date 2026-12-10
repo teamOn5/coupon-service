@@ -41,6 +41,12 @@ public class UserCouponRepositoryImpl implements UserCouponRepository {
   }
 
   @Override
+  public Optional<UserCoupon> findByIssueRequestId(UUID issueRequestId) {
+    return userCouponJpaRepository.findByIssueRequestId(issueRequestId)
+        .map(UserCouponEntityMapper::toDomain);
+  }
+
+  @Override
   public List<Long> findIssuedShopCouponIds(UUID userId, Collection<Long> shopCouponIds) {
     return userCouponJpaRepository.findShopCouponIdsByUserId(userId, shopCouponIds);
   }

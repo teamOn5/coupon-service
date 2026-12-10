@@ -78,6 +78,13 @@ public class ShopCouponCommandServiceImpl implements ShopCouponCommandService {
             CouponDeactivateReason.SELLER_DELETED)));
   }
 
+  // 내부 발급은 같은 requestId 재확인과 수량 검사를 이 잠금 뒤에 해야 동시에 들어온 요청끼리 경합하지 않는다.
+  @Override
+  public void lockForIssue(UUID shopCouponUuid) {
+    shopCouponRepository.findByShopCouponUuidForUpdate(shopCouponUuid)
+        .orElseThrow(() -> new BusinessException(ShopCouponErrorCode.SHOP_COUPON_NOT_FOUND));
+  }
+
   @Override
   public void increaseIssuedQuantity(Long shopCouponId) {
     if (!shopCouponRepository.increaseIssuedQuantity(shopCouponId)) {
