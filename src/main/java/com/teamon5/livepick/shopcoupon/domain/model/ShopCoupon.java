@@ -101,6 +101,18 @@ public class ShopCoupon {
     if (couponType == CouponType.LIVE) {
       throw new BusinessException(ShopCouponErrorCode.LIVE_COUPON_NOT_CLAIMABLE);
     }
+    validateInIssuePeriod(now);
+  }
+
+  // 내부 발급은 쿠폰 종류 대신 발급 경로와 맞는지를 호출한 쪽에서 확인한다. 여기서는 기간·활성·수량만 본다.
+  public void validateIssuableAt(LocalDateTime now) {
+    validateInIssuePeriod(now);
+    if (isSoldOut()) {
+      throw new BusinessException(ShopCouponErrorCode.SHOP_COUPON_SOLD_OUT);
+    }
+  }
+
+  private void validateInIssuePeriod(LocalDateTime now) {
     if (isDeleted() || !active || issuePeriod.statusAt(now) != ShopCouponStatus.ISSUING) {
       throw new BusinessException(ShopCouponErrorCode.SHOP_COUPON_NOT_CLAIMABLE);
     }

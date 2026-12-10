@@ -84,7 +84,7 @@ public class UserCoupon {
   private static void validateSource(IssueSource source, UUID liveId) {
     boolean valid = source == IssueSource.LIVE
         ? liveId != null
-        : source == IssueSource.CLAIM && liveId == null;
+        : (source == IssueSource.CLAIM || source == IssueSource.SYSTEM) && liveId == null;
     if (!valid) {
       throw new BusinessException(CouponIssueErrorCode.INVALID_ISSUE_SOURCE);
     }

@@ -60,6 +60,17 @@ class UserCouponTest {
         liveId, null, ISSUED_AT, EXPIRES_AT), CouponIssueErrorCode.INVALID_ISSUE_SOURCE);
   }
 
+  @Test
+  void 시스템_발급은_라이브_ID_없이_발급되고_라이브_ID가_있으면_예외가_발생한다() {
+    UserCoupon userCoupon = UserCoupon.create(SHOP_COUPON_ID, USER_ID, SHOP_ID, SNAPSHOT,
+        IssueSource.SYSTEM, null, null, ISSUED_AT, EXPIRES_AT);
+
+    assertThat(userCoupon.getSource()).isEqualTo(IssueSource.SYSTEM);
+    assertErrorCode(() -> UserCoupon.create(SHOP_COUPON_ID, USER_ID, SHOP_ID, SNAPSHOT,
+        IssueSource.SYSTEM, UUID.randomUUID(), null, ISSUED_AT, EXPIRES_AT),
+        CouponIssueErrorCode.INVALID_ISSUE_SOURCE);
+  }
+
   @ParameterizedTest
   @MethodSource("invalidExpiries")
   void 만료_시각이_발급_시각보다_뒤가_아니면_예외가_발생한다(LocalDateTime issuedAt,

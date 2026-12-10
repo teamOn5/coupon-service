@@ -179,6 +179,30 @@ class ShopCouponTest {
   }
 
   @Test
+  void 내부_발급은_라이브_쿠폰도_발급_기간_안이면_통과한다() {
+    ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.LIVE, 0, null, null,
+        START, END);
+
+    shopCoupon.validateIssuableAt(START.plusDays(1));
+  }
+
+  @Test
+  void 내부_발급은_발급_수량이_소진되면_예외가_발생한다() {
+    ShopCoupon shopCoupon = ShopCoupon.restore(3L, UUID.randomUUID(), COUPON_ID, SHOP_ID,
+        CouponType.GENERAL, null, 10, 10, 1, START, END, true, ShopCouponStatus.ISSUING, START,
+        START.plusHours(1), null);
+
+    assertErrorCode(() -> shopCoupon.validateIssuableAt(START.plusDays(1)),
+        ShopCouponErrorCode.SHOP_COUPON_SOLD_OUT);
+  }
+
+  @Test
+  void 내부_발급은_삭제된_쿠폰이면_예외가_발생한다() {
+    assertErrorCode(() -> restore(10, 0, START).validateIssuableAt(START.plusDays(1)),
+        ShopCouponErrorCode.SHOP_COUPON_NOT_CLAIMABLE);
+  }
+
+  @Test
   void 발급_전에는_시작_시각과_인당_제한을_바꿀_수_있다() {
     ShopCoupon shopCoupon = ShopCoupon.create(COUPON_ID, SHOP_ID, CouponType.GENERAL, null, 10,
         1, START, END);

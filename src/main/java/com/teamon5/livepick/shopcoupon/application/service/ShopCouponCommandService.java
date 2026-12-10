@@ -14,5 +14,7 @@ public interface ShopCouponCommandService {
 
   void deleteShopCoupon(UUID shopId, UUID shopCouponUuid);
 
+  void lockForIssue(UUID shopCouponUuid);
+
   void increaseIssuedQuantity(Long shopCouponId);
 }
