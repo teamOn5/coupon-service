@@ -36,13 +36,12 @@ public class ShopCouponCommandServiceImpl implements ShopCouponCommandService {
   private final CouponCommandService couponCommandService;
   private final CouponQueryService couponQueryService;
 
-  // 새 쿠폰과 발행을 한 트랜잭션으로 저장한다. 발행 검증이 실패하면 쿠폰 생성도 함께 롤백된다.
+  // 쿠폰은 외부에 조회 API가 없는 내부 객체라서, 발행할 때마다 쿠폰을 새로 만들고 발행과 함께 저장한다.
+  // 발행 검증이 실패하면 쿠폰 생성도 함께 롤백된다.
   @Override
   public ShopCouponDetailResult createShopCoupon(ShopCouponCreateCommand command) {
-    validateCouponSource(command);
-    Long couponId = command.couponUuid() == null
-        ? createCouponId(command)
-        : findSharedCouponId(command);
+    validateDiscountCondition(command);
+    Long couponId = createCouponId(command);
     ShopCoupon shopCoupon = shopCouponRepository.save(ShopCoupon.create(couponId,
         command.shopId(), command.couponType(), command.unlockViewerCount(),
         command.totalQuantity(), command.perUserLimit(), command.startAt(), command.endAt()));
@@ -118,11 +117,9 @@ public class ShopCouponCommandServiceImpl implements ShopCouponCommandService {
         .get(shopCoupon.getCouponId());
   }
 
-  private void validateCouponSource(ShopCouponCreateCommand command) {
-    boolean hasCouponId = command.couponUuid() != null;
-    if (hasCouponId == command.hasDiscountCondition()) {
-      throw new BusinessException(CommonErrorCode.INVALID_INPUT,
-          "coupon_id와 할인 조건은 둘 중 하나만 보내야 합니다.");
+  private void validateDiscountCondition(ShopCouponCreateCommand command) {
+    if (!command.hasDiscountCondition()) {
+      throw new BusinessException(CommonErrorCode.INVALID_INPUT, "할인 조건을 보내야 합니다.");
     }
   }
 
@@ -132,13 +129,5 @@ public class ShopCouponCommandServiceImpl implements ShopCouponCommandService {
         command.discountAmount(), command.discountRate(), command.maxDiscountAmount(),
         command.minimumOrderAmount()));
     return couponQueryService.getCouponId(coupon.couponUuid());
-  }
-
-  private Long findSharedCouponId(ShopCouponCreateCommand command) {
-    Long couponId = couponQueryService.getCouponId(command.couponUuid());
-    if (!shopCouponRepository.existsByShopIdAndCouponId(command.shopId(), couponId)) {
-      throw new BusinessException(ShopCouponErrorCode.SHOP_COUPON_FORBIDDEN);
-    }
-    return couponId;
   }
 }

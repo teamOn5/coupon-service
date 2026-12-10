@@ -3,7 +3,6 @@
 @otherShopId = 22222222-2222-2222-2222-222222222299
 @shopCouponId = 33333333-3333-3333-3333-333333333301
 @userId = 11111111-1111-1111-1111-111111111101
-@couponId = 44444444-4444-4444-4444-444444444401
 @sellerRole = SELLER
 @memberRole = MEMBER
 
@@ -27,14 +26,16 @@ Content-Type: application/json
   "endAt": "2026-12-31T14:59:59"
 }
 
-### 쇼핑몰 쿠폰 발행 - 기존 쿠폰 다시 발행 (라이브용, 201)
+### 쇼핑몰 쿠폰 발행 - 라이브 쿠폰 (201)
 POST {{host}}/api/v1/seller/coupons/shops/{{shopId}}
 X-Account-Id: {{userId}}
 X-User-Role: {{sellerRole}}
 Content-Type: application/json
 
 {
-  "couponId": "{{couponId}}",
+  "couponName": "라이브 한정 3,000원",
+  "discountType": "FIXED",
+  "discountAmount": 3000,
   "couponType": "LIVE",
   "unlockViewerCount": 1000,
   "totalQuantity": 100,
@@ -43,23 +44,7 @@ Content-Type: application/json
   "endAt": "2026-12-20T14:59:59"
 }
 
-### 쇼핑몰 쿠폰 발행 - coupon_id와 할인 조건을 함께 보냄 (400)
-POST {{host}}/api/v1/seller/coupons/shops/{{shopId}}
-X-Account-Id: {{userId}}
-X-User-Role: {{sellerRole}}
-Content-Type: application/json
-
-{
-  "couponId": "{{couponId}}",
-  "couponName": "겨울 니트 20% 할인",
-  "discountType": "PERCENT",
-  "discountRate": 20,
-  "couponType": "GENERAL",
-  "startAt": "2026-12-10T00:00:00",
-  "endAt": "2026-12-31T14:59:59"
-}
-
-### 쇼핑몰 쿠폰 발행 - coupon_id와 할인 조건이 모두 없음 (400)
+### 쇼핑몰 쿠폰 발행 - 할인 조건이 없음 (400)
 POST {{host}}/api/v1/seller/coupons/shops/{{shopId}}
 X-Account-Id: {{userId}}
 X-User-Role: {{sellerRole}}
@@ -97,19 +82,6 @@ Content-Type: application/json
   "discountType": "FIXED",
   "discountAmount": 3000,
   "couponType": "LIVE",
-  "startAt": "2026-12-10T00:00:00",
-  "endAt": "2026-12-31T14:59:59"
-}
-
-### 쇼핑몰 쿠폰 발행 - 없는 쿠폰을 다시 발행 (404)
-POST {{host}}/api/v1/seller/coupons/shops/{{shopId}}
-X-Account-Id: {{userId}}
-X-User-Role: {{sellerRole}}
-Content-Type: application/json
-
-{
-  "couponId": "00000000-0000-0000-0000-000000000000",
-  "couponType": "GENERAL",
   "startAt": "2026-12-10T00:00:00",
   "endAt": "2026-12-31T14:59:59"
 }

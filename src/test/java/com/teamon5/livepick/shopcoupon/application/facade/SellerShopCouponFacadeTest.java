@@ -96,7 +96,7 @@ class SellerShopCouponFacadeTest {
   }
 
   private ShopCouponCreateCommand command() {
-    return new ShopCouponCreateCommand(SHOP_ID, null, "겨울 니트 20% 할인", null,
+    return new ShopCouponCreateCommand(SHOP_ID, "겨울 니트 20% 할인", null,
         DiscountType.PERCENT, null, new BigDecimal("20"), null, null, CouponType.GENERAL, null,
         500, 1, LocalDateTime.of(2026, 12, 10, 0, 0), LocalDateTime.of(2026, 12, 31, 14, 59));
   }

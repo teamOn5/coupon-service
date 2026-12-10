@@ -8,7 +8,6 @@ import java.util.UUID;
 
 public record ShopCouponCreateCommand(
     UUID shopId,
-    UUID couponUuid,
     String couponName,
     String couponDescription,
     DiscountType discountType,
