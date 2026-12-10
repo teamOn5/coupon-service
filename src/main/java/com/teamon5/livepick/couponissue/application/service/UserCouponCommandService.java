@@ -18,4 +18,9 @@ public interface UserCouponCommandService {
       CouponResult coupon, LocalDateTime now);
 
   Optional<UserCoupon> findByIssueRequestId(UUID issueRequestId);
+
+  // 호출한 트랜잭션이 끝날 때까지 행을 잠근다.
+  Optional<UserCoupon> getForUpdate(UUID userCouponUuid);
+
+  UserCoupon save(UserCoupon userCoupon);
 }

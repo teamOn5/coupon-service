@@ -121,6 +121,79 @@ class UserCouponTest {
     assertThat(userCoupon.statusAt(EXPIRES_AT.plusDays(1))).isEqualTo(UserCouponStatus.USED);
   }
 
+  @Test
+  void 발급된_쿠폰을_예약하면_RESERVED가_되고_주문과_예약_시각이_기록된다() {
+    LocalDateTime now = ISSUED_AT.plusHours(1);
+    UserCoupon issued = restore(UserCouponStatus.ISSUED, null, null, null, ISSUED_AT);
+
+    UserCoupon reserved = issued.reserve(ORDER_ID, now);
+
+    assertThat(reserved.getStatus()).isEqualTo(UserCouponStatus.RESERVED);
+    assertThat(reserved.getOrderId()).isEqualTo(ORDER_ID);
+    assertThat(reserved.getReservedAt()).isEqualTo(now);
+    assertThat(reserved.getUsedAt()).isNull();
+  }
+
+  @Test
+  void 예약된_쿠폰을_사용하면_USED가_되고_예약_정보는_유지된다() {
+    LocalDateTime reservedAt = ISSUED_AT.plusHours(1);
+    LocalDateTime usedAt = reservedAt.plusMinutes(5);
+    UserCoupon reserved =
+        restore(UserCouponStatus.RESERVED, ORDER_ID, reservedAt, null, reservedAt);
+
+    UserCoupon used = reserved.markUsed(usedAt);
+
+    assertThat(used.getStatus()).isEqualTo(UserCouponStatus.USED);
+    assertThat(used.getOrderId()).isEqualTo(ORDER_ID);
+    assertThat(used.getReservedAt()).isEqualTo(reservedAt);
+    assertThat(used.getUsedAt()).isEqualTo(usedAt);
+  }
+
+  @Test
+  void 예약을_풀면_만료_전에는_ISSUED가_되고_주문_정보가_비워진다() {
+    LocalDateTime reservedAt = ISSUED_AT.plusHours(1);
+    UserCoupon reserved =
+        restore(UserCouponStatus.RESERVED, ORDER_ID, reservedAt, null, reservedAt);
+
+    UserCoupon released = reserved.release(reservedAt.plusMinutes(30));
+
+    assertThat(released.getStatus()).isEqualTo(UserCouponStatus.ISSUED);
+    assertThat(released.getOrderId()).isNull();
+    assertThat(released.getReservedAt()).isNull();
+  }
+
+  @Test
+  void 사용을_취소할_때_기간이_지났으면_EXPIRED가_된다() {
+    LocalDateTime usedAt = EXPIRES_AT.minusDays(1);
+    UserCoupon used = restore(UserCouponStatus.USED, ORDER_ID, usedAt, usedAt, usedAt);
+
+    UserCoupon released = used.release(EXPIRES_AT.plusMinutes(1));
+
+    assertThat(released.getStatus()).isEqualTo(UserCouponStatus.EXPIRED);
+    assertThat(released.getOrderId()).isNull();
+    assertThat(released.getUsedAt()).isNull();
+  }
+
+  @Test
+  void 예약되지_않은_쿠폰은_사용하거나_풀_수_없다() {
+    UserCoupon issued = restore(UserCouponStatus.ISSUED, null, null, null, ISSUED_AT);
+
+    assertErrorCode(() -> issued.markUsed(ISSUED_AT.plusHours(1)),
+        CouponIssueErrorCode.INVALID_USER_COUPON_STATUS);
+    assertErrorCode(() -> issued.release(ISSUED_AT.plusHours(1)),
+        CouponIssueErrorCode.INVALID_USER_COUPON_STATUS);
+  }
+
+  @Test
+  void 이미_예약된_쿠폰은_다시_예약할_수_없다() {
+    LocalDateTime reservedAt = ISSUED_AT.plusHours(1);
+    UserCoupon reserved =
+        restore(UserCouponStatus.RESERVED, ORDER_ID, reservedAt, null, reservedAt);
+
+    assertErrorCode(() -> reserved.reserve(UUID.randomUUID(), reservedAt.plusMinutes(1)),
+        CouponIssueErrorCode.INVALID_USER_COUPON_STATUS);
+  }
+
   private static UserCoupon restore(UserCouponStatus status, UUID orderId,
       LocalDateTime reservedAt, LocalDateTime usedAt, LocalDateTime updatedAt) {
     return UserCoupon.restore(7L, UUID.randomUUID(), SHOP_COUPON_ID, USER_ID, SHOP_ID, SNAPSHOT,

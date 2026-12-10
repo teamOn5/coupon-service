@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -67,6 +68,18 @@ public class UserCouponCommandServiceImpl implements UserCouponCommandService {
     if (claimed >= perUserLimit) {
       throw new BusinessException(CouponIssueErrorCode.CLAIM_LIMIT_EXCEEDED);
     }
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Optional<UserCoupon> getForUpdate(UUID userCouponUuid) {
+    return userCouponRepository.findForUpdateByUserCouponUuid(userCouponUuid);
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public UserCoupon save(UserCoupon userCoupon) {
+    return userCouponRepository.save(userCoupon);
   }
 
   private CouponSnapshot toSnapshot(CouponResult coupon) {
