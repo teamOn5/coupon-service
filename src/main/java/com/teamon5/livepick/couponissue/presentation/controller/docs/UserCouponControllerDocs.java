@@ -1,5 +1,6 @@
 package com.teamon5.livepick.couponissue.presentation.controller.docs;
 
+import com.msa.common.auth.AuthUser;
 import com.msa.common.core.page.PageResult;
 import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.couponissue.presentation.dto.UserCouponSearchRequest;
@@ -8,7 +9,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.UUID;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
 
@@ -23,11 +23,11 @@ public interface UserCouponControllerDocs {
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
           description = "조회 성공"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
-          description = "조회 조건 오류 (COMMON4000) 또는 X-User-Id·shopId 형식 오류 (COMMON4001)"),
+          description = "조회 조건 오류 (COMMON4000)"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
-          description = "X-User-Id 없음 (COMMON4010)")
+          description = "X-Account-Id 없음 또는 형식 오류 (COMMON4010)")
   })
   ResponseEntity<ApiResponse<PageResult<UserCouponSummaryResponse>>> getMyCoupons(
-      @Parameter(description = "로그인 사용자 ID (UUID)") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @ParameterObject UserCouponSearchRequest request);
 }

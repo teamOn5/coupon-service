@@ -1,5 +1,6 @@
 package com.teamon5.livepick.couponissue.presentation.controller.docs;
 
+import com.msa.common.auth.AuthUser;
 import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.couponissue.presentation.dto.UserCouponClaimResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,13 +22,13 @@ public interface UserCouponClaimControllerDocs {
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
           description = "라이브 쿠폰 (COUPON40012) 또는 발급 기간 아님·비활성 (COUPON40013)"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
-          description = "X-User-Id 없음 (COMMON4010)"),
+          description = "X-Account-Id 없음 또는 형식 오류 (COMMON4010)"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
           description = "쿠폰 없음 (COUPON4041)"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
           description = "인당 제한 초과 (COUPON4090) 또는 수량 소진 (COUPON4091)")
   })
   ResponseEntity<ApiResponse<UserCouponClaimResponse>> claimGeneralCoupon(
-      @Parameter(description = "로그인 사용자 ID (UUID)") UUID userId,
+      @Parameter(hidden = true) AuthUser user,
       @Parameter(description = "쇼핑몰 쿠폰 ID (UUID)") UUID shopCouponId);
 }

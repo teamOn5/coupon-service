@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.msa.common.auth.config.CommonAuthAutoConfiguration;
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.CommonErrorCode;
 import com.msa.common.core.page.PageResult;
@@ -30,7 +31,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(UserCouponController.class)
-@Import(GlobalExceptionHandler.class)
+@Import({GlobalExceptionHandler.class, CommonAuthAutoConfiguration.class})
 @ActiveProfiles("test")
 class UserCouponControllerTest {
 
@@ -53,7 +54,7 @@ class UserCouponControllerTest {
         .willReturn(PageResult.of(List.of(summary(userCouponId)), 1, 10, 11));
 
     mockMvc.perform(get(PATH)
-            .header("X-User-Id", USER_ID)
+            .header("X-Account-Id", USER_ID)
             .param("status", "ISSUED")
             .param("shopId", SHOP_ID.toString())
             .param("orderAmount", "35000")
@@ -85,7 +86,7 @@ class UserCouponControllerTest {
         UserCouponStatus.ISSUED, null, 0, 20)))
         .willReturn(PageResult.of(List.of(), 0, 20, 0));
 
-    mockMvc.perform(get(PATH).header("X-User-Id", USER_ID))
+    mockMvc.perform(get(PATH).header("X-Account-Id", USER_ID))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.content").isEmpty())
         .andExpect(jsonPath("$.data.page").value(0))
@@ -103,16 +104,20 @@ class UserCouponControllerTest {
       "size, 101"
   })
   void 조회_조건이_잘못되면_400을_반환한다(String name, String value) throws Exception {
-    mockMvc.perform(get(PATH).header("X-User-Id", USER_ID).param(name, value))
+    mockMvc.perform(get(PATH).header("X-Account-Id", USER_ID).param(name, value))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("COMMON4000"));
   }
 
   @Test
-  void 사용자_ID가_UUID_형식이_아니면_400을_반환한다() throws Exception {
-    mockMvc.perform(get(PATH).header("X-User-Id", "not-a-uuid"))
-        .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("COMMON4001"));
+  void 계정_ID가_UUID_형식이_아니면_비로그인으로_보고_401을_반환한다() throws Exception {
+    given(userCouponQueryService.getMyCoupons(new UserCouponSearchCondition(null, null,
+        UserCouponStatus.ISSUED, null, 0, 20)))
+        .willThrow(new BusinessException(CommonErrorCode.UNAUTHORIZED));
+
+    mockMvc.perform(get(PATH).header("X-Account-Id", "not-a-uuid"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("COMMON4010"));
   }
 
   @Test

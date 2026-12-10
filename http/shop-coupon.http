@@ -7,11 +7,11 @@ GET {{host}}/api/v1/coupons/shops/{{shopId}}
 
 ### 받을 수 있는 쿠폰 목록 조회 - 로그인 (받은 쿠폰 isClaimed=true)
 GET {{host}}/api/v1/coupons/shops/{{shopId}}
-X-User-Id: {{userId}}
+X-Account-Id: {{userId}}
 
 ### 받을 수 있는 쿠폰 목록 조회 - 쇼핑몰 ID 형식 오류 (400)
 GET {{host}}/api/v1/coupons/shops/not-a-uuid
 
-### 받을 수 있는 쿠폰 목록 조회 - 사용자 ID 형식 오류 (400)
+### 받을 수 있는 쿠폰 목록 조회 - 계정 ID 형식 오류, 비로그인으로 처리 (200)
 GET {{host}}/api/v1/coupons/shops/{{shopId}}
-X-User-Id: not-a-uuid
+X-Account-Id: not-a-uuid

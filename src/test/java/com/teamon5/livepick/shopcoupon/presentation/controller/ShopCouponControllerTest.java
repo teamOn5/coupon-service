@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.msa.common.auth.config.CommonAuthAutoConfiguration;
 import com.msa.common.web.exception.GlobalExceptionHandler;
 import com.teamon5.livepick.coupon.application.dto.CouponResult;
 import com.teamon5.livepick.coupon.domain.enums.DiscountType;
@@ -23,7 +24,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(ShopCouponController.class)
-@Import(GlobalExceptionHandler.class)
+@Import({GlobalExceptionHandler.class, CommonAuthAutoConfiguration.class})
 @ActiveProfiles("test")
 class ShopCouponControllerTest {
 
@@ -44,7 +45,7 @@ class ShopCouponControllerTest {
     given(shopCouponQueryService.getClaimableShopCoupons(SHOP_ID, userId))
         .willReturn(List.of(claimable(shopCouponId, false, true)));
 
-    mockMvc.perform(get(PATH, SHOP_ID).header("X-User-Id", userId.toString()))
+    mockMvc.perform(get(PATH, SHOP_ID).header("X-Account-Id", userId.toString()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.code").value("COMMON2000"))
         .andExpect(jsonPath("$.data[0].shopCouponId").value(shopCouponId.toString()))
@@ -89,10 +90,12 @@ class ShopCouponControllerTest {
   }
 
   @Test
-  void 사용자_ID가_UUID_형식이_아니면_400을_반환한다() throws Exception {
-    mockMvc.perform(get(PATH, SHOP_ID).header("X-User-Id", "not-a-uuid"))
-        .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("COMMON4001"));
+  void 계정_ID가_UUID_형식이_아니면_비로그인으로_조회한다() throws Exception {
+    given(shopCouponQueryService.getClaimableShopCoupons(SHOP_ID, null)).willReturn(List.of());
+
+    mockMvc.perform(get(PATH, SHOP_ID).header("X-Account-Id", "not-a-uuid"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data").isEmpty());
   }
 
   private ClaimableShopCouponResult claimable(UUID shopCouponId, boolean soldOut,
