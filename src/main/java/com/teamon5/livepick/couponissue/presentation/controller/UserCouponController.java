@@ -1,5 +1,7 @@
 package com.teamon5.livepick.couponissue.presentation.controller;
 
+import com.msa.common.auth.AuthUser;
+import com.msa.common.auth.CurrentUser;
 import com.msa.common.core.page.PageResult;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
@@ -13,7 +15,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,8 +28,9 @@ public class UserCouponController implements UserCouponControllerDocs {
   @Override
   @GetMapping
   public ResponseEntity<ApiResponse<PageResult<UserCouponSummaryResponse>>> getMyCoupons(
-      @RequestHeader(value = "X-User-Id", required = false) UUID userId,
+      @CurrentUser(required = false) AuthUser user,
       @Valid @ModelAttribute UserCouponSearchRequest request) {
+    UUID userId = user == null ? null : user.accountId();
     return ApiResponses.ok(userCouponQueryService.getMyCoupons(request.toCondition(userId))
         .map(UserCouponSummaryResponse::from));
   }
