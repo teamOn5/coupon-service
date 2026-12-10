@@ -5,7 +5,6 @@ import com.msa.common.web.response.ApiResponse;
 import com.teamon5.livepick.shopcoupon.presentation.dto.AdminShopCouponSearchRequest;
 import com.teamon5.livepick.shopcoupon.presentation.dto.AdminShopCouponSummaryResponse;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springdoc.core.annotations.ParameterObject;
@@ -22,10 +21,11 @@ public interface AdminCouponControllerDocs {
           description = "조회 성공"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
           description = "잘못된 조회 조건 (쇼핑몰 ID 형식 포함)"),
+      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "401",
+          description = "X-Account-Id 없음 또는 형식 오류 (COMMON4010)"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
           description = "관리자가 아님 (COMMON4030)")
   })
   ResponseEntity<ApiResponse<PageResult<AdminShopCouponSummaryResponse>>> getShopCoupons(
-      @Parameter(description = "요청자 권한 (X-User-Role, MANAGER만 허용)") String userRole,
       @ParameterObject AdminShopCouponSearchRequest request);
 }
