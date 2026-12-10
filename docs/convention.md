@@ -11,10 +11,10 @@
 
 | 구분 | 경로 | Controller 예 |
 |---|---|---|
-| 사용자 | `/api/v1/coupons/**` | `CouponController` |
+| 사용자 | `/api/v1/coupons/**`, `/api/v1/shop-coupons/**` | `UserCouponController`, `UserCouponClaimController`, `ShopCouponController` |
 | 판매자 | `/api/v1/seller/coupons/shops/{shopId}/**` | `SellerShopCouponController` |
 | 관리자 | `/api/v1/admin/coupons/**` | `AdminCouponController` |
-| 내부(서비스 간) | `/internal/v1/coupons/**` | `InternalCouponController` |
+| 내부(서비스 간) | `/internal/v1/coupons/shops/**` | `InternalShopCouponController` |
 | 테스트 | `/api/v1/test/coupons/**` | `TestCouponController` |
 
 - 판매자, 관리자, 내부, 테스트 API는 Controller를 분리한다. 모두 각 도메인의 `presentation/controller`에 둔다.
@@ -22,10 +22,22 @@
 - 내부 API는 Gateway로 외부에 노출하지 않는 것을 전제로 한다.
 - 판매자 API는 `shopId`를 경로 변수로 받는다. Gateway는 `/api/v1/seller/coupons/shops/*/**`를 coupon-service로 라우팅해야 한다.
 
+### 요청자 식별과 역할 (common-auth)
+
+- 게이트웨이가 `X-Account-Id`(UUID)와 `X-User-Role`(`MEMBER`·`SELLER`·`MANAGER`)을 넣는다. 서비스는 `@RequestHeader`로 직접 읽지 않는다.
+- 로그인이 필요한 API: `@CurrentUser AuthUser user`. 헤더가 없거나 UUID가 아니면 401(`COMMON4010`)이다.
+- 로그인이 선택인 API: `@CurrentUser(required = false) AuthUser user`. `user`는 `null`일 수 있고, 헤더 형식이 틀려도 `null`(비로그인)로 본다.
+  - 컨트롤러에서 `user == null ? null : user.accountId()`로 ID만 Service·Facade에 넘긴다.
+- 역할 제한: `@RequireRole(UserRole.MANAGER)`를 컨트롤러 메서드에 붙인다. 헤더가 없으면 401, 역할이 맞지 않으면 403(`COMMON4030`)이다.
+- Swagger: `AuthUser` 파라미터는 `@Parameter(hidden = true)`로 숨기고, 헤더 이름은 operation 설명이나 응답 설명에 쓴다.
+- `@WebMvcTest`는 `CommonAuthAutoConfiguration`을 읽지 않으므로 테스트에 `@Import(CommonAuthAutoConfiguration.class)`를 추가한다.
+- 서비스 간 호출의 내부 토큰(`X-Internal-Token`)은 아직 Feign에 연결하지 않았다. 후속 작업에서 Feign `RequestInterceptor`로 붙인다.
+
 ### 판매자 API 권한 확인
 
 - 조회(GET)는 쇼핑몰 관리자 권한을 확인하지 않는다. 판매자는 쇼핑몰 서비스의 내 쇼핑몰 목록(관리자 권한이 있는 쇼핑몰만 노출)에서 진입하고, 프론트가 진입 경로를 제한한다. 조회마다 shop-service를 호출하면 응답이 느려지기 때문이다.
 - 생성·수정·삭제(POST, PUT, PATCH, DELETE)는 shop-service에 `shopId`와 `X-User-Id`를 보내 쇼핑몰 관리자인지 확인한 뒤 처리한다. 관리자가 아니면 403으로 응답한다.
+  - 요청자 ID는 들어올 때 `X-Account-Id`로 받고(`@CurrentUser`), shop-service로 나갈 때는 아직 `X-User-Id`를 쓴다. shop-service 쪽 계약은 후속 작업에서 맞춘다.
   - 호출: `GET /api/v1/internal/shops/{shopUuid}/admins/{shopAdminId}/permissions`로 쇼핑몰 역할(`ShopRole`)을 받는다.
   - 역할: 관리자(`MEMBER`)와 오너(`OWNER`)는 생성·조회·수정을 할 수 있고, 삭제와 관리자 관리는 오너만 할 수 있다.
   - shop-service가 403·404로 응답하면 역할이 없는 것으로 보고 403(`COMMON4030`), 그 외 오류는 502(`COMMON5020`)로 응답한다.
@@ -71,6 +83,7 @@
 ## 내부 API / FeignClient
 
 - `@EnableFeignClients`는 `CouponServiceApplication`에 선언되어 있다.
+- 현재 Feign 호출(`ShopPermissionFeignClient`)은 `X-User-Id`만 보내고, 내부 토큰 인터셉터는 연결하지 않았다. common-auth에는 Feign 인터셉터가 없으므로 `InternalTokenSigner`를 감싼 `RequestInterceptor`를 직접 만든다.
 - 외부 서비스 호출은 `application/client`에 인터페이스(예: `ShopAuthorizationClient`)를 두고, Service는 이 인터페이스에만 의존한다.
 - FeignClient(`@FeignClient` 인터페이스)와 이를 감싸 `application/client` 인터페이스를 구현하는 어댑터는 `infrastructure/client`에 둔다.
 - 호출 대상은 Eureka 서비스 이름으로 지정한다. 예: `@FeignClient(name = "shop-service")`
@@ -82,9 +95,10 @@
   - 접속 주소: `SPRING_KAFKA_BOOTSTRAP_SERVERS`
   - consumer group: `coupon-service`
   - key와 value 모두 String 직렬화
-- 발행: 공통 이벤트 객체를 String으로 직렬화해서 보낸다. 소비: String을 받아 공통 이벤트 객체로 역직렬화한다.
+- 발행: 공통 이벤트 객체를 `EventEnvelope`·`EventJson`으로 String으로 직렬화해서 보낸다. 쇼핑몰 쿠폰 이벤트는 먼저 outbox 테이블(`ShopCouponOutboxEntity`)에 저장하고, `ShopCouponOutboxRelay`(`infrastructure/messaging`)가 `KafkaTemplate`으로 순서대로 발행한다. 발행이 실패하면 거기서 멈추고 다음 주기에 다시 보낸다.
+- 소비: String을 받아 공통 이벤트 객체로 역직렬화한다. 소비자는 아직 없다.
 - Producer와 Consumer는 각 도메인의 `infrastructure/messaging`에 둔다.
-- `common-event`가 나오기 전에는 이벤트 클래스를 구현하지 않는다. 작업이 필요하면 먼저 개발자에게 확인한다.
+- 이벤트 클래스는 `common-event` 1.6.0(`com.msa.common.event`)의 것을 쓴다. 공통 모듈에 없는 이벤트 클래스를 서비스에 임의로 만들지 않는다. 필요하면 먼저 개발자에게 확인한다.
 
 ## 저장소 역할 (기본안)
 

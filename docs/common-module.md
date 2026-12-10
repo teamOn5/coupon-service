@@ -38,8 +38,36 @@ EnvironmentPostProcessor가 가장 낮은 우선순위로 아래 기본값을 �
 - `eureka.instance.metadata-map[prometheus.scrape|prometheus.path]`
 - `eureka.instance.prefer-ip-address=true`
 
-## common-event: 아직 개발 전
+## common-auth 0.3.0 (`com.msa.common.auth`)
 
-- Kafka 공통 이벤트 직렬화·역직렬화를 담당할 예정이지만 아직 개발·배포되지 않았다.
-- **클래스나 메서드를 참조하지 않고, 공통 이벤트 클래스를 임의로 만들지 않는다.**
-- Kafka 이벤트 작업이 필요하면 먼저 개발자에게 문의한다.
+게이트웨이가 넣은 `X-Account-Id`(UUID), `X-User-Role`(`MEMBER`·`SELLER`·`MANAGER`) 헤더로 요청자를 식별한다. 자동 설정(`CommonAuthAutoConfiguration`)이 서블릿 웹 앱에서 아래를 등록하므로 의존성만 추가하면 된다.
+
+- `AuthHeaders`: `ACCOUNT_ID`(`X-Account-Id`), `USER_ROLE`(`X-User-Role`), `INTERNAL_TOKEN`(`X-Internal-Token`)
+- `AuthUser(UUID accountId, UserRole role)`
+  - role이 null이면 `MEMBER`. `hasAnyRole(...)`로 확인한다.
+  - `AuthUser.parseRole(String)`: 모르는 값이나 빈 값은 `MEMBER`.
+- `@CurrentUser` (파라미터): `required` 기본값 `true`.
+  - 헤더가 없거나 UUID 형식이 아니면 `required=true`는 401(`COMMON4010`), `required=false`는 `null`을 준다.
+- `@RequireRole(UserRole...)` (메서드 또는 타입): 헤더가 없으면 401, 역할이 맞지 않으면 403(`COMMON4030`).
+  - 메서드 어노테이션이 타입 어노테이션보다 우선한다.
+- `internal.InternalTokenSigner`: 서비스 간 호출에 `X-Internal-Token`을 붙인다. 서명에는 나가는 요청의 `X-Account-Id`, `X-User-Role` 값을 쓴다.
+  - 비밀 키가 없으면 아무것도 붙이지 않는다.
+- `internal.InternalTokenFilter`: 들어오는 `X-Internal-Token`을 검증한다.
+- `internal.InternalTokenClientInterceptor`: Spring `RestClient`용 `ClientHttpRequestInterceptor`다. **Feign 인터셉터가 아니다.** Feign에 쓰려면 `InternalTokenSigner` 빈을 `feign.RequestInterceptor`에서 호출한다.
+
+내부 토큰 설정 (`application.yaml`):
+
+- `common.auth.internal-token.secret`: 없으면 환경변수 `INTERNAL_TOKEN_SECRET`을 쓴다.
+- `common.auth.internal-token.mode`: `OFF` · `LOG` · `ENFORCE`, 기본값 `LOG`.
+  - `LOG`는 검증 실패를 로그만 남기고 통과시킨다.
+  - `ENFORCE`는 비밀 키가 없으면 기동이 실패한다.
+- `common.auth.internal-token.max-skew`: 기본 60s.
+- `common.auth.internal-token.excluded-paths`: 기본 `/actuator/**,/v3/api-docs/**,/swagger-ui/**,/swagger-ui.html,/error`.
+
+테스트: `@WebMvcTest`는 이 자동 설정을 읽지 않는다. 헤더 기반 테스트에서는 `@Import(CommonAuthAutoConfiguration.class)`를 함께 쓴다.
+
+## common-event 1.6.0 (`com.msa.common.event`)
+
+- 이벤트 공통 클래스: `EventEnvelope`, `EventJson`, `EventTopics`, `EventPayload`, `EventErrorCode`, `AggregateType`, 도메인별 패키지(`coupon`, `order`, `live`, `product`, `shop` 등)의 이벤트 클래스.
+- 쇼핑몰 쿠폰 이벤트는 `EventEnvelope`·`EventJson`·`EventTopics`로 만들어 outbox 테이블에 저장하고, `ShopCouponOutboxRelay`가 Kafka로 발행한다.
+- **공통 이벤트 클래스를 서비스 안에 임의로 만들지 않는다.** 없는 이벤트가 필요하면 개발자에게 먼저 문의한다.

@@ -10,8 +10,8 @@ MSA 프로젝트(teamOn5)의 COUPON 서버. Java + Spring Boot, 모듈별 레이
 | 문서 | 내용 | 읽어야 할 때 |
 |---|---|---|
 | [docs/code-style.md](docs/code-style.md) | 포맷, import, 주석, 테스트 작성 규칙 | 코드나 테스트를 작성·수정할 때 |
-| [docs/convention.md](docs/convention.md) | API 경로, 에러 코드, FeignClient, Kafka, 저장소 역할, 동시성 | API·예외·통신·저장소 작업 |
-| [docs/common-module.md](docs/common-module.md) | common-core/web/monitoring/event 클래스와 규칙 | 공통 모듈 클래스를 쓰거나 설정을 추가할 때 |
+| [docs/convention.md](docs/convention.md) | API 경로, 요청자 인증·역할, 에러 코드, FeignClient, Kafka, 저장소 역할, 동시성 | API·인증·예외·통신·저장소 작업 |
+| [docs/common-module.md](docs/common-module.md) | common-core/web/monitoring/auth/event 클래스와 규칙 | 공통 모듈 클래스를 쓰거나 설정을 추가할 때 |
 | [docs/git-workflow.md](docs/git-workflow.md) | 브랜치, 커밋 메시지, 커밋 전 검수, PR 템플릿, CI/CD | 커밋·push·PR을 요청받았을 때 (반드시) |
 
 ## 빌드 및 실행
@@ -28,7 +28,7 @@ MSA 프로젝트(teamOn5)의 COUPON 서버. Java + Spring Boot, 모듈별 레이
 - 로컬 개발: `.env.example`을 `.env`로 복사하고 `docker compose -f docker-compose-local.yml up -d`로 MySQL·Redis·Kafka를 띄운다. 앱은 `spring.config.import`로 루트의 `.env`를 읽는다. `.env`는 커밋하지 않는다.
 - 운영 배포용 compose는 이 저장소의 `docker-compose.prod.yml`로 관리하고, `deploy-prod.yml`이 EC2의 `~/apps/coupon-service/`에 복사해 배포한다. 호스트 포트는 `8102`, 컨테이너는 `SPRING_PROFILES_ACTIVE=prod`로 실행된다. 접속 정보는 GitHub Secrets로 같은 경로의 `.env`에 쓴다.
 - 개발 서버 배포용 compose는 인프라 저장소에서 통합 관리한다. 이 저장소의 `deploy-dev.yml`은 수정하지 않는다.
-- 테스트는 `test` 프로필(`src/test/resources/application-test.yaml`)로 외부 인프라 없이 컨텍스트를 띄운다.
+- 테스트 프로필(`src/test/resources/application-test.yaml`)의 DB는 `localhost:3306/coupon_test`를 가리킨다. 실제 MySQL·Redis 동작과 동시성은 Testcontainers 통합 테스트로 확인하고, 웹 계층 테스트(`@WebMvcTest`)는 외부 인프라 없이 돈다.
 - CI(`.github/workflows/ci.yml`)는 push/PR마다 `./gradlew clean build`를 실행한다.
 
 ## 기술 스택
@@ -43,7 +43,7 @@ MSA 프로젝트(teamOn5)의 COUPON 서버. Java + Spring Boot, 모듈별 레이
 | 저장소 | JPA (MySQL), Redis |
 | 메시징 | spring-boot-starter-kafka |
 | 기타 | Lombok |
-| 공통 모듈 | common-core 0.2.1, common-web 0.1.0, common-monitoring 0.1.2 |
+| 공통 모듈 | common-core 0.2.1, common-web 0.1.0, common-monitoring 0.1.2, common-auth 0.3.0, common-event 1.6.0 |
 
 ## 패키지 구조
 
@@ -102,7 +102,8 @@ com.teamon5.livepick
 
 - 응답은 `ApiResponses`로 만든 `ResponseEntity<ApiResponse<T>>`, 예외는 `BusinessException` + 도메인별 에러 코드(`COUPON4040` 형식)를 쓴다.
 - 공통 모듈이 제공하는 기능(응답 객체, 전역 예외 처리, 모니터링 설정)은 다시 구현하지 않는다.
-- `common-event`는 아직 없다. Kafka 이벤트 클래스를 임의로 만들지 않는다.
+- 이벤트 클래스는 `common-event` 1.6.0(`com.msa.common.event`)의 것을 쓴다. 공통 모듈에 없는 Kafka 이벤트 클래스를 임의로 만들지 않는다. ([common-module.md](docs/common-module.md))
+- 요청자 식별·역할은 `common-auth`의 `@CurrentUser`(`AuthUser`)와 `@RequireRole`로 처리한다. `X-Account-Id`, `X-User-Role` 헤더를 `@RequestHeader`로 직접 읽지 않는다. ([convention.md](docs/convention.md#요청자-식별과-역할-common-auth))
 - 판매자 생성·수정·삭제는 shop-service로 쇼핑몰 관리자 권한을 확인한다. 로컬 프로필은 항상 `OWNER`로 본다. ([convention.md](docs/convention.md#판매자-api-권한-확인))
 - 발급 수량 제한, 중복 발급, 사용 상태 전이처럼 조회한 값으로 판단한 뒤 저장하는 규칙은 락이나 유니크 제약으로 보호하고, 락은 커밋 뒤에 푼다. ([convention.md](docs/convention.md#동시성))
 - 코드 포맷은 Google Java Style을 따른다(공백 2칸, 100자, 와일드카드 import 금지).
