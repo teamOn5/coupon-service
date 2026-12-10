@@ -20,19 +20,16 @@ import org.springframework.http.ResponseEntity;
 public interface SellerShopCouponControllerDocs {
 
   @Operation(summary = "쇼핑몰 쿠폰 발행",
-      description = "새 쿠폰은 할인 조건과 발행 조건을 함께 보내 쿠폰과 발행을 한 번에 만든다."
-          + " 기존 쿠폰은 coupon_id와 발행 조건만 보내 발행만 추가한다."
-          + " coupon_id와 할인 조건은 둘 중 하나만 보내야 한다."
+      description = "할인 조건과 발행 조건을 함께 보내 쿠폰과 발행을 한 번에 만든다."
+          + " 쿠폰은 발행할 때마다 새로 만들어지며, 기존 쿠폰을 골라 다시 발행할 수 없다."
           + " 쇼핑몰 관리자 권한이 필요하다.")
   @ApiResponses({
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201",
           description = "발행 성공"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "400",
-          description = "coupon_id와 할인 조건 동시 전달 또는 누락, 발행 기간 오류, 유효성 검사 실패"),
+          description = "할인 조건 누락, 발행 기간 오류, 유효성 검사 실패"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403",
-          description = "쇼핑몰 관리자가 아님 (COMMON4030), 다른 쇼핑몰의 쿠폰을 다시 발행 (COUPON4030)"),
-      @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
-          description = "coupon_id에 해당하는 쿠폰 없음 (COUPON4040)"),
+          description = "쇼핑몰 관리자가 아님 (COMMON4030)"),
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "502",
           description = "쇼핑몰 서비스 권한 확인 실패 (COMMON5020)")
   })

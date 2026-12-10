@@ -21,7 +21,6 @@ import com.teamon5.livepick.coupon.application.dto.CouponUpdateCommand;
 import com.teamon5.livepick.coupon.application.service.CouponCommandService;
 import com.teamon5.livepick.coupon.application.service.CouponQueryService;
 import com.teamon5.livepick.coupon.domain.enums.DiscountType;
-import com.teamon5.livepick.coupon.domain.exception.CouponErrorCode;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponCreateCommand;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponDetailResult;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponUpdateCommand;
@@ -216,82 +215,25 @@ class ShopCouponCommandServiceImplTest {
   }
 
   @Test
-  void 기존_쿠폰을_같은_쇼핑몰에_다시_발행하면_발행만_추가하고_쿠폰은_새로_만들지_않는다() {
-    CouponResult coupon = coupon(COUPON_UUID);
-    given(couponQueryService.getCouponId(COUPON_UUID)).willReturn(COUPON_ID);
-    given(shopCouponRepository.existsByShopIdAndCouponId(SHOP_ID, COUPON_ID)).willReturn(true);
-    given(couponQueryService.getCouponsByIds(List.of(COUPON_ID)))
-        .willReturn(Map.of(COUPON_ID, coupon));
-    given(shopCouponRepository.save(any(ShopCoupon.class))).willAnswer(i -> i.getArgument(0));
-
-    ShopCouponDetailResult result =
-        shopCouponCommandService.createShopCoupon(reissueCommand(COUPON_UUID));
-
-    verify(couponCommandService, never()).createCoupon(any());
-    verify(shopCouponRepository).save(any(ShopCoupon.class));
-    assertThat(result.coupon()).isEqualTo(coupon);
-  }
-
-  @Test
-  void 다른_쇼핑몰의_쿠폰을_다시_발행하면_403을_반환하고_저장하지_않는다() {
-    given(couponQueryService.getCouponId(COUPON_UUID)).willReturn(COUPON_ID);
-    given(shopCouponRepository.existsByShopIdAndCouponId(SHOP_ID, COUPON_ID)).willReturn(false);
-
-    assertThatThrownBy(() -> shopCouponCommandService.createShopCoupon(
-        reissueCommand(COUPON_UUID)))
-        .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode())
-            .isEqualTo(ShopCouponErrorCode.SHOP_COUPON_FORBIDDEN));
-    verify(shopCouponRepository, never()).save(any());
-  }
-
-  @Test
-  void 없는_쿠폰을_다시_발행하면_404를_반환한다() {
-    given(couponQueryService.getCouponId(COUPON_UUID))
-        .willThrow(new BusinessException(CouponErrorCode.COUPON_NOT_FOUND));
-
-    assertThatThrownBy(() -> shopCouponCommandService.createShopCoupon(
-        reissueCommand(COUPON_UUID)))
-        .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode())
-            .isEqualTo(CouponErrorCode.COUPON_NOT_FOUND));
-    verify(shopCouponRepository, never()).save(any());
-  }
-
-  @Test
-  void coupon_id와_할인_조건을_함께_보내면_400을_반환하고_아무것도_저장하지_않는다() {
-    ShopCouponCreateCommand command = withDiscountAndCouponId();
+  void 할인_조건이_없으면_400을_반환하고_쿠폰도_발행도_저장하지_않는다() {
+    ShopCouponCreateCommand command = noDiscountCommand();
 
     assertThatThrownBy(() -> shopCouponCommandService.createShopCoupon(command))
         .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode())
             .isEqualTo(CommonErrorCode.INVALID_INPUT));
     verify(couponCommandService, never()).createCoupon(any());
     verify(shopCouponRepository, never()).save(any());
-  }
-
-  @Test
-  void coupon_id와_할인_조건이_모두_없으면_400을_반환한다() {
-    ShopCouponCreateCommand command = reissueCommand(null);
-
-    assertThatThrownBy(() -> shopCouponCommandService.createShopCoupon(command))
-        .isInstanceOfSatisfying(BusinessException.class, e -> assertThat(e.getErrorCode())
-            .isEqualTo(CommonErrorCode.INVALID_INPUT));
-    verify(couponCommandService, never()).createCoupon(any());
   }
 
   private ShopCouponCreateCommand newCouponCommand() {
-    return new ShopCouponCreateCommand(SHOP_ID, null, "겨울 니트 20% 할인", "니트 전 상품",
+    return new ShopCouponCreateCommand(SHOP_ID, "겨울 니트 20% 할인", "니트 전 상품",
         DiscountType.PERCENT, null, new BigDecimal("20"), new BigDecimal("5000"),
         new BigDecimal("30000"), CouponType.GENERAL, null, 500, 1, START, END);
   }
 
-  private ShopCouponCreateCommand reissueCommand(UUID couponUuid) {
-    return new ShopCouponCreateCommand(SHOP_ID, couponUuid, null, null, null, null, null, null,
-        null, CouponType.LIVE, 1000, 100, 1, START, END);
-  }
-
-  private ShopCouponCreateCommand withDiscountAndCouponId() {
-    return new ShopCouponCreateCommand(SHOP_ID, COUPON_UUID, "겨울 니트 20% 할인", null,
-        DiscountType.PERCENT, null, new BigDecimal("20"), null, null, CouponType.GENERAL, null,
-        500, 1, START, END);
+  private ShopCouponCreateCommand noDiscountCommand() {
+    return new ShopCouponCreateCommand(SHOP_ID, null, null, null, null, null, null, null,
+        CouponType.LIVE, 1000, 100, 1, START, END);
   }
 
   private CouponResult coupon(UUID couponUuid) {

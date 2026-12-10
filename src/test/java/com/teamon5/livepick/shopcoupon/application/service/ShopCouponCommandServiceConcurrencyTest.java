@@ -77,21 +77,6 @@ class ShopCouponCommandServiceConcurrencyTest {
   }
 
   @Test
-  void 같은_쿠폰을_같은_쇼핑몰에_동시에_다시_발행해도_요청이_누락_없이_모두_저장된다() throws Exception {
-    ShopCouponDetailResult base = shopCouponCommandService.createShopCoupon(newCouponCommand());
-    UUID couponUuid = base.coupon().couponUuid();
-
-    runConcurrently(i -> () ->
-        shopCouponCommandService.createShopCoupon(reissueCommand(couponUuid)));
-
-    List<ShopCouponEntity> saved = shopCouponJpaRepository.findAll();
-    assertThat(saved).hasSize(REQUEST_COUNT + 1);
-    assertThat(saved).extracting(ShopCouponEntity::getCouponId).containsOnly(
-        saved.get(0).getCouponId());
-    assertThat(couponJpaRepository.findAll()).hasSize(1);
-  }
-
-  @Test
   void 발급_수량을_줄이는_요청이_동시_발급과_겹쳐도_발급_수량이_총_수량을_넘지_않는다() throws Exception {
     ShopCouponDetailResult base = shopCouponCommandService.createShopCoupon(newCouponCommand());
     UUID shopCouponUuid = base.shopCouponUuid();
@@ -175,13 +160,8 @@ class ShopCouponCommandServiceConcurrencyTest {
   }
 
   private ShopCouponCreateCommand newCouponCommand() {
-    return new ShopCouponCreateCommand(SHOP_ID, null, "동시 발행 쿠폰", null,
+    return new ShopCouponCreateCommand(SHOP_ID, "동시 발행 쿠폰", null,
         DiscountType.FIXED, new BigDecimal("3000"), null, null, BigDecimal.ZERO,
         CouponType.GENERAL, null, 100, 1, START, END);
-  }
-
-  private ShopCouponCreateCommand reissueCommand(UUID couponUuid) {
-    return new ShopCouponCreateCommand(SHOP_ID, couponUuid, null, null, null, null, null, null,
-        null, CouponType.GENERAL, null, 100, 1, START, END);
   }
 }

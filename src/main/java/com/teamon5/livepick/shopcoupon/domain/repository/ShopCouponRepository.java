@@ -25,8 +25,6 @@ public interface ShopCouponRepository {
 
   List<ShopCoupon> findActiveByShop(UUID shopId, CouponType couponType, ShopCouponStatus status);
 
-  boolean existsByShopIdAndCouponId(UUID shopId, Long couponId);
-
   boolean increaseIssuedQuantity(Long shopCouponId);
 
   boolean softDelete(Long shopCouponId, LocalDateTime deletedAt);

@@ -15,7 +15,6 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 public record ShopCouponCreateRequest(
-    UUID couponId,
     @Size(max = 100) String couponName,
     @Size(max = 500) String couponDescription,
     DiscountType discountType,
@@ -32,7 +31,7 @@ public record ShopCouponCreateRequest(
     @NotNull LocalDateTime endAt) {
 
   public ShopCouponCreateCommand toCommand(UUID shopId) {
-    return new ShopCouponCreateCommand(shopId, couponId, couponName, couponDescription,
+    return new ShopCouponCreateCommand(shopId, couponName, couponDescription,
         discountType, discountAmount, discountRate, maxDiscountAmount, minimumOrderAmount,
         couponType, unlockViewerCount, totalQuantity, perUserLimit, startAt, endAt);
   }
