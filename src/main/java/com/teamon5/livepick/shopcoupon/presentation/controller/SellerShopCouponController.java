@@ -1,6 +1,10 @@
 package com.teamon5.livepick.shopcoupon.presentation.controller;
 
+import com.msa.common.auth.AuthUser;
+import com.msa.common.auth.CurrentUser;
+import com.msa.common.auth.RequireRole;
 import com.msa.common.core.page.PageResult;
+import com.msa.common.core.type.UserRole;
 import com.msa.common.web.response.ApiResponse;
 import com.msa.common.web.response.ApiResponses;
 import com.teamon5.livepick.shopcoupon.application.facade.SellerShopCouponFacade;
@@ -22,12 +26,12 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/seller/coupons/shops/{shopId}")
+@RequireRole(UserRole.SELLER)
 @RequiredArgsConstructor
 public class SellerShopCouponController implements SellerShopCouponControllerDocs {
 
@@ -38,10 +42,10 @@ public class SellerShopCouponController implements SellerShopCouponControllerDoc
   @PostMapping
   public ResponseEntity<ApiResponse<ShopCouponDetailResponse>> createShopCoupon(
       @PathVariable UUID shopId,
-      @RequestHeader("X-User-Id") UUID userId,
+      @CurrentUser AuthUser user,
       @Valid @RequestBody ShopCouponCreateRequest request) {
     return ApiResponses.created(ShopCouponDetailResponse.from(
-        sellerShopCouponFacade.createShopCoupon(userId, request.toCommand(shopId))));
+        sellerShopCouponFacade.createShopCoupon(user.accountId(), request.toCommand(shopId))));
   }
 
   @Override
@@ -49,10 +53,10 @@ public class SellerShopCouponController implements SellerShopCouponControllerDoc
   public ResponseEntity<ApiResponse<ShopCouponDetailResponse>> updateShopCouponDetails(
       @PathVariable UUID shopId,
       @PathVariable UUID shopCouponId,
-      @RequestHeader("X-User-Id") UUID userId,
+      @CurrentUser AuthUser user,
       @Valid @RequestBody ShopCouponUpdateRequest request) {
     return ApiResponses.ok(ShopCouponDetailResponse.from(
-        sellerShopCouponFacade.updateShopCoupon(userId, shopId, shopCouponId,
+        sellerShopCouponFacade.updateShopCoupon(user.accountId(), shopId, shopCouponId,
             request.toCommand())));
   }
 
@@ -61,8 +65,8 @@ public class SellerShopCouponController implements SellerShopCouponControllerDoc
   public ResponseEntity<ApiResponse<Void>> deleteShopCoupon(
       @PathVariable UUID shopId,
       @PathVariable UUID shopCouponId,
-      @RequestHeader("X-User-Id") UUID userId) {
-    sellerShopCouponFacade.deleteShopCoupon(userId, shopId, shopCouponId);
+      @CurrentUser AuthUser user) {
+    sellerShopCouponFacade.deleteShopCoupon(user.accountId(), shopId, shopCouponId);
     return ApiResponses.ok();
   }
 

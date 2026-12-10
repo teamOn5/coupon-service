@@ -2,11 +2,13 @@ package com.teamon5.livepick.shopcoupon.presentation.controller;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.msa.common.auth.config.CommonAuthAutoConfiguration;
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.CommonErrorCode;
 import com.msa.common.core.page.PageResult;
@@ -37,7 +39,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(SellerShopCouponController.class)
-@Import(GlobalExceptionHandler.class)
+@Import({GlobalExceptionHandler.class, CommonAuthAutoConfiguration.class})
 @ActiveProfiles("test")
 class SellerShopCouponControllerTest {
 
@@ -81,7 +83,8 @@ class SellerShopCouponControllerTest {
             START.minusDays(1), coupon(couponId)));
 
     mockMvc.perform(post(PATH, SHOP_ID)
-            .header("X-User-Id", USER_ID.toString())
+            .header("X-Account-Id", USER_ID.toString())
+            .header("X-User-Role", "SELLER")
             .contentType(MediaType.APPLICATION_JSON)
             .content(CREATE_BODY))
         .andExpect(status().isCreated())
@@ -96,11 +99,35 @@ class SellerShopCouponControllerTest {
     String body = CREATE_BODY.replace("\"couponType\": \"GENERAL\",", "");
 
     mockMvc.perform(post(PATH, SHOP_ID)
-            .header("X-User-Id", USER_ID.toString())
+            .header("X-Account-Id", USER_ID.toString())
+            .header("X-User-Role", "SELLER")
             .contentType(MediaType.APPLICATION_JSON)
             .content(body))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("COMMON4000"));
+  }
+
+  @Test
+  void 판매자_권한이_없으면_403을_반환하고_발행하지_않는다() throws Exception {
+    mockMvc.perform(post(PATH, SHOP_ID)
+            .header("X-Account-Id", USER_ID.toString())
+            .header("X-User-Role", "MEMBER")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(CREATE_BODY))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("COMMON4030"));
+    verifyNoInteractions(sellerShopCouponFacade);
+  }
+
+  @Test
+  void 계정_헤더가_없으면_401을_반환하고_발행하지_않는다() throws Exception {
+    mockMvc.perform(post(PATH, SHOP_ID)
+            .header("X-User-Role", "SELLER")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(CREATE_BODY))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("COMMON4010"));
+    verifyNoInteractions(sellerShopCouponFacade);
   }
 
   @Test
@@ -109,7 +136,8 @@ class SellerShopCouponControllerTest {
         .willThrow(new BusinessException(CommonErrorCode.FORBIDDEN));
 
     mockMvc.perform(post(PATH, SHOP_ID)
-            .header("X-User-Id", USER_ID.toString())
+            .header("X-Account-Id", USER_ID.toString())
+            .header("X-User-Role", "SELLER")
             .contentType(MediaType.APPLICATION_JSON)
             .content(CREATE_BODY))
         .andExpect(status().isForbidden())
@@ -125,6 +153,8 @@ class SellerShopCouponControllerTest {
         .willReturn(PageResult.of(List.of(summary(shopCouponId, couponId)), 1, 10, 11));
 
     mockMvc.perform(get(PATH, SHOP_ID)
+            .header("X-Account-Id", USER_ID.toString())
+            .header("X-User-Role", "SELLER")
             .param("couponType", "GENERAL")
             .param("status", "ISSUING")
             .param("page", "1")
@@ -156,7 +186,9 @@ class SellerShopCouponControllerTest {
         new ShopCouponSearchCondition(SHOP_ID, null, null, 0, 20)))
         .willReturn(PageResult.of(List.of(), 0, 20, 0));
 
-    mockMvc.perform(get(PATH, SHOP_ID))
+    mockMvc.perform(get(PATH, SHOP_ID)
+            .header("X-Account-Id", USER_ID.toString())
+            .header("X-User-Role", "SELLER"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.content").isEmpty())
         .andExpect(jsonPath("$.data.page").value(0))
@@ -172,14 +204,19 @@ class SellerShopCouponControllerTest {
       "size, 101"
   })
   void 조회_조건이_잘못되면_400을_반환한다(String name, String value) throws Exception {
-    mockMvc.perform(get(PATH, SHOP_ID).param(name, value))
+    mockMvc.perform(get(PATH, SHOP_ID)
+            .header("X-Account-Id", USER_ID.toString())
+            .header("X-User-Role", "SELLER")
+            .param(name, value))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("COMMON4000"));
   }
 
   @Test
   void 쇼핑몰_ID가_UUID_형식이_아니면_400을_반환한다() throws Exception {
-    mockMvc.perform(get(PATH, "not-a-uuid"))
+    mockMvc.perform(get(PATH, "not-a-uuid")
+            .header("X-Account-Id", USER_ID.toString())
+            .header("X-User-Role", "SELLER"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("COMMON4001"));
   }
@@ -193,7 +230,9 @@ class SellerShopCouponControllerTest {
             30, false, 2, START, START.plusDays(1), true, ShopCouponStatus.ISSUING,
             START.minusDays(1), coupon(couponId)));
 
-    mockMvc.perform(get(DETAIL_PATH, SHOP_ID, shopCouponId))
+    mockMvc.perform(get(DETAIL_PATH, SHOP_ID, shopCouponId)
+            .header("X-Account-Id", USER_ID.toString())
+            .header("X-User-Role", "SELLER"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.code").value("COMMON2000"))
         .andExpect(jsonPath("$.data.shopCouponId").value(shopCouponId.toString()))
@@ -223,7 +262,9 @@ class SellerShopCouponControllerTest {
     given(shopCouponQueryService.getShopCoupon(SHOP_ID, shopCouponId))
         .willThrow(new BusinessException(ShopCouponErrorCode.SHOP_COUPON_FORBIDDEN));
 
-    mockMvc.perform(get(DETAIL_PATH, SHOP_ID, shopCouponId))
+    mockMvc.perform(get(DETAIL_PATH, SHOP_ID, shopCouponId)
+            .header("X-Account-Id", USER_ID.toString())
+            .header("X-User-Role", "SELLER"))
         .andExpect(status().isForbidden())
         .andExpect(jsonPath("$.code").value("COUPON4030"));
   }
@@ -234,14 +275,18 @@ class SellerShopCouponControllerTest {
     given(shopCouponQueryService.getShopCoupon(SHOP_ID, shopCouponId))
         .willThrow(new BusinessException(ShopCouponErrorCode.SHOP_COUPON_NOT_FOUND));
 
-    mockMvc.perform(get(DETAIL_PATH, SHOP_ID, shopCouponId))
+    mockMvc.perform(get(DETAIL_PATH, SHOP_ID, shopCouponId)
+            .header("X-Account-Id", USER_ID.toString())
+            .header("X-User-Role", "SELLER"))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.code").value("COUPON4041"));
   }
 
   @Test
   void 발행_ID가_UUID_형식이_아니면_400을_반환한다() throws Exception {
-    mockMvc.perform(get(DETAIL_PATH, SHOP_ID, "not-a-uuid"))
+    mockMvc.perform(get(DETAIL_PATH, SHOP_ID, "not-a-uuid")
+            .header("X-Account-Id", USER_ID.toString())
+            .header("X-User-Role", "SELLER"))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("COMMON4001"));
   }
