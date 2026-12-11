@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-class OrderPaidEventConsumerTest {
+class OrderEventConsumerTest {
 
   private static final UUID ORDER_ID = UUID.randomUUID();
   private static final UUID USER_COUPON_ID = UUID.randomUUID();
@@ -26,14 +26,11 @@ class OrderPaidEventConsumerTest {
 
   private final UserCouponUsageService userCouponUsageService =
       mock(UserCouponUsageService.class);
-  private final OrderPaidEventConsumer consumer =
-      new OrderPaidEventConsumer(userCouponUsageService);
+  private final OrderEventConsumer consumer = new OrderEventConsumer(userCouponUsageService);
 
   @Test
   void 결제_완료_이벤트의_적용_쿠폰마다_사용_완료를_처리한다() {
-    String message = paidMessage(OrderEventType.PAID);
-
-    consumer.consume(message);
+    consumer.consume(paidMessage(OrderEventType.PAID));
 
     verify(userCouponUsageService).markUsed(USER_COUPON_ID, ORDER_ID,
         LocalDateTime.ofInstant(PAID_AT, ZoneId.systemDefault()));
@@ -41,9 +38,7 @@ class OrderPaidEventConsumerTest {
 
   @Test
   void 결제_완료가_아닌_이벤트는_무시한다() {
-    String message = paidMessage(OrderEventType.CREATED);
-
-    consumer.consume(message);
+    consumer.consume(paidMessage(OrderEventType.CREATED));
 
     verify(userCouponUsageService, never()).markUsed(any(), any(), any());
   }

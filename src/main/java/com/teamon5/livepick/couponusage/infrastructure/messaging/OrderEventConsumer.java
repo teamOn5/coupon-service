@@ -13,17 +13,23 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+// 같은 토픽과 그룹에 리스너를 여러 개 두면 메시지가 리스너들에 나뉘어 일부가 유실된다.
+// 주문 이벤트 리스너는 이 클래스 하나만 두고 이벤트 타입으로 나눈다.
 @Component
 @RequiredArgsConstructor
-public class OrderPaidEventConsumer {
+public class OrderEventConsumer {
 
   private final UserCouponUsageService userCouponUsageService;
 
   @KafkaListener(topics = EventTopics.ORDER_EVENTS)
   public void consume(String message) {
-    if (!OrderEventType.PAID.equals(EventJson.readEventType(message))) {
-      return;
+    String eventType = EventJson.readEventType(message);
+    if (OrderEventType.PAID.equals(eventType)) {
+      markUsed(message);
     }
+  }
+
+  private void markUsed(String message) {
     OrderPaidEvent event = EventJson.fromJson(message, OrderPaidEvent.class).payload();
     UUID orderId = UUID.fromString(event.orderUuid());
     LocalDateTime paidAt = LocalDateTime.ofInstant(event.paidAt(), ZoneId.systemDefault());
