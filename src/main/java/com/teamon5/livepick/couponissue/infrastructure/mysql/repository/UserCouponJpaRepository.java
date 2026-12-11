@@ -28,6 +28,11 @@ public interface UserCouponJpaRepository extends JpaRepository<UserCouponEntity,
   Optional<UserCouponEntity> findForUpdateByUserCouponUuid(
       @Param("userCouponUuid") UUID userCouponUuid);
 
+  // 한 주문의 쿠폰은 여러 장이므로 주문 ID로 묶어 함께 잠근다.
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("SELECT u FROM UserCouponEntity u WHERE u.orderId = :orderId")
+  List<UserCouponEntity> findForUpdateByOrderId(@Param("orderId") UUID orderId);
+
   List<UserCouponEntity> findByStatusAndReservedAtBefore(UserCouponStatus status,
       LocalDateTime reservedAt);
 

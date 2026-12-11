@@ -2,7 +2,7 @@ package com.teamon5.livepick.couponusage.infrastructure.messaging;
 
 import com.msa.common.event.EventJson;
 import com.msa.common.event.EventTopics;
-import com.msa.common.event.order.AppliedCoupon;
+import com.msa.common.event.order.OrderCanceledEvent;
 import com.msa.common.event.order.OrderEventType;
 import com.msa.common.event.order.OrderPaidEvent;
 import com.teamon5.livepick.couponusage.application.service.UserCouponUsageService;
@@ -26,16 +26,21 @@ public class OrderEventConsumer {
     String eventType = EventJson.readEventType(message);
     if (OrderEventType.PAID.equals(eventType)) {
       markUsed(message);
+    } else if (OrderEventType.CANCELED.equals(eventType)) {
+      release(message);
     }
   }
 
   private void markUsed(String message) {
     OrderPaidEvent event = EventJson.fromJson(message, OrderPaidEvent.class).payload();
-    UUID orderId = UUID.fromString(event.orderUuid());
     LocalDateTime paidAt = LocalDateTime.ofInstant(event.paidAt(), ZoneId.systemDefault());
-    for (AppliedCoupon coupon : event.coupons()) {
-      userCouponUsageService.markUsed(UUID.fromString(coupon.issuedCouponUuid()), orderId,
-          paidAt);
-    }
+    userCouponUsageService.markUsedByOrder(UUID.fromString(event.orderUuid()), paidAt);
+  }
+
+  private void release(String message) {
+    OrderCanceledEvent event = EventJson.fromJson(message, OrderCanceledEvent.class).payload();
+    LocalDateTime canceledAt =
+        LocalDateTime.ofInstant(event.canceledAt(), ZoneId.systemDefault());
+    userCouponUsageService.releaseByOrder(UUID.fromString(event.orderUuid()), canceledAt);
   }
 }
