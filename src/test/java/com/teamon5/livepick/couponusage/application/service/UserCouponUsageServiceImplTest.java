@@ -42,7 +42,7 @@ class UserCouponUsageServiceImplTest {
   private static final UUID USER_ID = UUID.randomUUID();
   private static final UUID SHOP_ID = UUID.randomUUID();
   private static final UUID ORDER_ID = UUID.randomUUID();
-  private static final CouponSnapshot SNAPSHOT = new CouponSnapshot("3,000???좎씤", null,
+  private static final CouponSnapshot SNAPSHOT = new CouponSnapshot("3,000원 할인", null,
       DiscountType.FIXED, new BigDecimal("3000"), null, null, new BigDecimal("30000"));
 
   private final UserCouponCommandService userCouponCommandService =
@@ -55,7 +55,7 @@ class UserCouponUsageServiceImplTest {
           couponUsageOutboxRepository);
 
   @Test
-  void ?ъ슜_痍⑥냼_湲곕줉?_二쇰Ц_ID瑜??댁?_?대깽?몃?_荑좏룿_?좏뵿_outbox????ν븳??) {
+  void 사용_취소_기록은_주문_ID를_담은_이벤트를_쿠폰_토픽_outbox에_저장한다() {
     UUID userCouponUuid = UUID.randomUUID();
     UUID shopId = UUID.randomUUID();
 
@@ -70,7 +70,7 @@ class UserCouponUsageServiceImplTest {
   }
 
   @Test
-  void 諛쒓툒??荑좏룿???덉빟?섎㈃_?좎씤?↔낵_RESERVED_?곹깭瑜?諛섑솚?섍퀬_??ν븳??) {
+  void 발급된_쿠폰을_예약하면_할인액과_RESERVED_상태를_반환하고_저장한다() {
     UserCoupon issued = issued();
     stubLocked(issued);
     stubSave();
@@ -85,7 +85,7 @@ class UserCouponUsageServiceImplTest {
   }
 
   @Test
-  void 媛숈?_二쇰Ц?쇰줈_?ㅼ떆_?덉빟?섎㈃_泥섏쓬_寃곌낵瑜?諛섑솚?섍퀬_??ν븯吏_?딅뒗??) {
+  void 같은_주문으로_다시_예약하면_처음_결과를_반환하고_저장하지_않는다() {
     UserCoupon reserved = reservedBy(ORDER_ID, NOW.minusMinutes(5));
     stubLocked(reserved);
 
@@ -98,7 +98,7 @@ class UserCouponUsageServiceImplTest {
   }
 
   @Test
-  void ?ㅻⅨ_二쇰Ц???덉빟_以묒씠硫?409瑜??섏쭊??) {
+  void 다른_주문이_예약_중이면_409를_던진다() {
     UserCoupon reserved = reservedBy(UUID.randomUUID(), NOW.minusMinutes(5));
     stubLocked(reserved);
 
@@ -108,7 +108,7 @@ class UserCouponUsageServiceImplTest {
   }
 
   @Test
-  void ?대?_?ъ슜??荑좏룿?대㈃_409瑜??섏쭊??) {
+  void 이미_사용된_쿠폰이면_409를_던진다() {
     UserCoupon used = usedBy(UUID.randomUUID());
     stubLocked(used);
 
@@ -117,7 +117,7 @@ class UserCouponUsageServiceImplTest {
   }
 
   @Test
-  void 湲곌컙??吏??荑좏룿?대㈃_400???섏쭊??) {
+  void 기간이_지난_쿠폰이면_400을_던진다() {
     UserCoupon issued = issued();
     stubLocked(issued);
 
@@ -127,7 +127,7 @@ class UserCouponUsageServiceImplTest {
   }
 
   @Test
-  void 理쒖냼_二쇰Ц_湲덉븸??紐?誘몄튂硫?400???섏쭊??) {
+  void 최소_주문_금액에_못_미치면_400을_던진다() {
     UserCoupon issued = issued();
     stubLocked(issued);
 
@@ -136,7 +136,7 @@ class UserCouponUsageServiceImplTest {
   }
 
   @Test
-  void 荑좏룿_二쇱씤???꾨땲硫?403???섏쭊??) {
+  void 쿠폰_주인이_아니면_403을_던진다() {
     UserCoupon issued = issued();
     stubLocked(issued);
 
@@ -145,7 +145,7 @@ class UserCouponUsageServiceImplTest {
   }
 
   @Test
-  void 二쇰Ц_?쇳븨紐곗씠_荑좏룿_?쇳븨紐곌낵_?ㅻⅤ硫?400???섏쭊??) {
+  void 주문_쇼핑몰이_쿠폰_쇼핑몰과_다르면_400을_던진다() {
     UserCoupon issued = issued();
     stubLocked(issued);
 
@@ -154,7 +154,7 @@ class UserCouponUsageServiceImplTest {
   }
 
   @Test
-  void ?녿뒗_荑좏룿?대㈃_404瑜??섏쭊??) {
+  void 없는_쿠폰이면_404를_던진다() {
     UUID userCouponUuid = UUID.randomUUID();
     given(userCouponCommandService.getForUpdate(userCouponUuid)).willReturn(Optional.empty());
 
@@ -163,7 +163,7 @@ class UserCouponUsageServiceImplTest {
   }
 
   @Test
-  void ?댁젣_?쒓컖??吏??二쇰Ц?_媛숈?_二쇰Ц???덉빟_荑좏룿??紐⑤몢_???ISSUED濡??섎룎由곕떎() {
+  void 해제_시각이_지난_주문은_같은_주문의_예약_쿠폰을_모두_풀어_ISSUED로_되돌린다() {
     UserCoupon stale = reservedBy(ORDER_ID, NOW.minusMinutes(61));
     UserCoupon sibling = reservedBy(ORDER_ID, NOW.minusMinutes(10));
     given(userCouponQueryService.getReservedBefore(NOW.minusHours(1)))
@@ -179,7 +179,7 @@ class UserCouponUsageServiceImplTest {
   }
 
   @Test
-  void 寃곗젣_?꾨즺??二쇰Ц???덉빟_荑좏룿??紐⑤몢_?ъ슜_?꾨즺濡?諛붽씔??) {
+  void 결제_완료는_주문의_예약_쿠폰을_모두_사용_완료로_바꾼다() {
     UserCoupon first = reservedBy(ORDER_ID, NOW.minusMinutes(5));
     UserCoupon second = reservedBy(ORDER_ID, NOW.minusMinutes(5));
     given(userCouponCommandService.getForUpdateByOrderId(ORDER_ID))
@@ -192,7 +192,7 @@ class UserCouponUsageServiceImplTest {
   }
 
   @Test
-  void 寃곗젣_?꾨즺媛_?붿쓣_???대?_?由?荑좏룿?_?ъ슜_痍⑥냼_湲곕줉???④릿??) {
+  void 결제_완료가_왔을_때_이미_풀린_쿠폰은_사용_취소_기록을_남긴다() {
     UserCoupon released = releasedBy(ORDER_ID);
     given(userCouponCommandService.getForUpdateByOrderId(ORDER_ID))
         .willReturn(List.of(released));
@@ -204,7 +204,7 @@ class UserCouponUsageServiceImplTest {
   }
 
   @Test
-  void 二쇰Ц_痍⑥냼???ъ슜_?꾨즺_荑좏룿??蹂듦뎄?섍퀬_?대?_?由?荑좏룿?_嫄대뱶由ъ?_?딅뒗??) {
+  void 주문_취소는_사용_완료_쿠폰을_복구하고_이미_풀린_쿠폰은_건드리지_않는다() {
     UserCoupon used = usedBy(ORDER_ID);
     UserCoupon released = releasedBy(ORDER_ID);
     given(userCouponCommandService.getForUpdateByOrderId(ORDER_ID))
