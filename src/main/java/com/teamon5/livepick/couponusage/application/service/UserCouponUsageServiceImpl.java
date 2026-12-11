@@ -39,11 +39,10 @@ public class UserCouponUsageServiceImpl implements UserCouponUsageService {
 
   @Override
   @Transactional
-  public void recordUsageCanceled(UUID userCouponUuid, UUID orderId, UUID shopId,
-      LocalDateTime now) {
+  public void recordUsageCanceled(UUID orderId, UUID shopId, LocalDateTime now) {
     Instant occurredAt = now.atZone(ZoneId.systemDefault()).toInstant();
-    CouponReservationCanceledEvent payload = new CouponReservationCanceledEvent(orderId, userCouponUuid,
-        shopId, PAID_AFTER_RELEASE, occurredAt);
+    CouponReservationCanceledEvent payload =
+        new CouponReservationCanceledEvent(orderId, shopId, PAID_AFTER_RELEASE, occurredAt);
     couponUsageOutboxRepository.save(EventTopics.COUPON_EVENTS,
         EventEnvelope.of(payload, occurredAt));
   }
@@ -82,8 +81,7 @@ public class UserCouponUsageServiceImpl implements UserCouponUsageService {
     }
     if (!released.isEmpty()) {
       // 결제 쪽 환불은 주문당 한 번이면 된다. 1.8.0 DTO가 쿠폰 한 장 기준이라 첫 쿠폰을 대표로 싣는다.
-      UserCoupon first = released.get(0);
-      recordUsageCanceled(first.getUserCouponUuid(), orderId, first.getShopId(), now);
+      recordUsageCanceled(orderId, released.get(0).getShopId(), now);
     }
   }
 

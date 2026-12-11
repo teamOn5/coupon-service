@@ -16,5 +16,5 @@ public interface UserCouponUsageService {
 
   int releaseStaleReservations(LocalDateTime now);
 
-  void recordUsageCanceled(UUID userCouponUuid, UUID orderId, UUID shopId, LocalDateTime now);
+  void recordUsageCanceled(UUID orderId, UUID shopId, LocalDateTime now);
 }

@@ -56,16 +56,14 @@ class UserCouponUsageServiceImplTest {
 
   @Test
   void 사용_취소_기록은_주문_ID를_담은_이벤트를_쿠폰_토픽_outbox에_저장한다() {
-    UUID userCouponUuid = UUID.randomUUID();
     UUID shopId = UUID.randomUUID();
 
-    service.recordUsageCanceled(userCouponUuid, ORDER_ID, shopId, NOW);
+    service.recordUsageCanceled(ORDER_ID, shopId, NOW);
 
     ArgumentCaptor<EventEnvelope<?>> captor = ArgumentCaptor.forClass(EventEnvelope.class);
     verify(couponUsageOutboxRepository).save(eq(EventTopics.COUPON_EVENTS), captor.capture());
     CouponReservationCanceledEvent payload = (CouponReservationCanceledEvent) captor.getValue().payload();
     assertThat(payload.orderUuid()).isEqualTo(ORDER_ID);
-    assertThat(payload.userCouponUuid()).isEqualTo(userCouponUuid);
     assertThat(payload.shopUuid()).isEqualTo(shopId);
   }
 
