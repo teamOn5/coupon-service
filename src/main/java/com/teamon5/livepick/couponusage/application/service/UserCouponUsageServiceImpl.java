@@ -1,3 +1,4 @@
+package com.teamon5.livepick.couponusage.application.service;
 
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.event.EventEnvelope;
