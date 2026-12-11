@@ -6,6 +6,7 @@ import com.teamon5.livepick.couponissue.domain.model.UserCoupon;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponClaimTarget;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponIssueTarget;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,6 +22,9 @@ public interface UserCouponCommandService {
 
   // 호출한 트랜잭션이 끝날 때까지 행을 잠근다.
   Optional<UserCoupon> getForUpdate(UUID userCouponUuid);
+
+  // 같은 주문의 쿠폰을 모두 잠근다.
+  List<UserCoupon> getForUpdateByOrderId(UUID orderId);
 
   UserCoupon save(UserCoupon userCoupon);
 }

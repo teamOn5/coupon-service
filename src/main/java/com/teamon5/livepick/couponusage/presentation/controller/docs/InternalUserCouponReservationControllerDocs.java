@@ -29,7 +29,7 @@ public interface InternalUserCouponReservationControllerDocs {
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
           description = "이미 사용됨 (COUPON4093), 다른 주문에서 예약 중 (COUPON4094)")
   })
-  ResponseEntity<ApiResponse<UserCouponReservationResponse>> reserve(
+  ResponseEntity<UserCouponReservationResponse> reserve(
       @Parameter(description = "사용자 쿠폰 ID (UUID)", required = true) UUID userCouponId,
       UserCouponReservationRequest request);
 }

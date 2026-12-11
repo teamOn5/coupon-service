@@ -10,9 +10,11 @@ public interface UserCouponUsageService {
   UserCouponReservationResult reserve(UUID userCouponUuid, UUID userId, UUID shopId, UUID orderId,
       BigDecimal orderAmount, LocalDateTime now);
 
-  void markUsed(UUID userCouponUuid, UUID orderId, LocalDateTime now);
+  void markUsedByOrder(UUID orderId, LocalDateTime now);
 
-  void release(UUID userCouponUuid, UUID orderId, LocalDateTime now);
+  void releaseByOrder(UUID orderId, LocalDateTime now);
 
   int releaseStaleReservations(LocalDateTime now);
+
+  void recordUsageCanceled(UUID orderId, UUID shopId, LocalDateTime now);
 }

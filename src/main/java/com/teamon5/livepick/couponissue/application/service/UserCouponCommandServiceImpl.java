@@ -13,6 +13,7 @@ import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponClaimTarget;
 import com.teamon5.livepick.shopcoupon.application.dto.ShopCouponIssueTarget;
 import com.teamon5.livepick.shopcoupon.domain.enums.CouponType;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -74,6 +75,12 @@ public class UserCouponCommandServiceImpl implements UserCouponCommandService {
   @Transactional(propagation = Propagation.MANDATORY)
   public Optional<UserCoupon> getForUpdate(UUID userCouponUuid) {
     return userCouponRepository.findForUpdateByUserCouponUuid(userCouponUuid);
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public List<UserCoupon> getForUpdateByOrderId(UUID orderId) {
+    return userCouponRepository.findForUpdateByOrderId(orderId);
   }
 
   @Override

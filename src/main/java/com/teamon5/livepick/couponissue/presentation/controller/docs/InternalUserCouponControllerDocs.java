@@ -28,7 +28,7 @@ public interface InternalUserCouponControllerDocs {
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "409",
           description = "인당 제한 초과 (COUPON4090) 또는 수량 소진 (COUPON4091)")
   })
-  ResponseEntity<ApiResponse<UserCouponIssueResponse>> issueUserCoupon(
+  ResponseEntity<UserCouponIssueResponse> issueUserCoupon(
       @Parameter(description = "쇼핑몰 쿠폰 ID (UUID)") UUID shopCouponId,
       UserCouponIssueRequest request);
 }

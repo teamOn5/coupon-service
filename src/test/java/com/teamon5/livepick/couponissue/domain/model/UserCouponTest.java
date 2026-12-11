@@ -150,7 +150,7 @@ class UserCouponTest {
   }
 
   @Test
-  void 예약을_풀면_만료_전에는_ISSUED가_되고_주문_정보가_비워진다() {
+  void 예약을_풀면_만료_전에는_ISSUED가_되고_마지막_주문_ID는_남는다() {
     LocalDateTime reservedAt = ISSUED_AT.plusHours(1);
     UserCoupon reserved =
         restore(UserCouponStatus.RESERVED, ORDER_ID, reservedAt, null, reservedAt);
@@ -158,7 +158,7 @@ class UserCouponTest {
     UserCoupon released = reserved.release(reservedAt.plusMinutes(30));
 
     assertThat(released.getStatus()).isEqualTo(UserCouponStatus.ISSUED);
-    assertThat(released.getOrderId()).isNull();
+    assertThat(released.getOrderId()).isEqualTo(ORDER_ID);
     assertThat(released.getReservedAt()).isNull();
   }
 
@@ -170,7 +170,7 @@ class UserCouponTest {
     UserCoupon released = used.release(EXPIRES_AT.plusMinutes(1));
 
     assertThat(released.getStatus()).isEqualTo(UserCouponStatus.EXPIRED);
-    assertThat(released.getOrderId()).isNull();
+    assertThat(released.getOrderId()).isEqualTo(ORDER_ID);
     assertThat(released.getUsedAt()).isNull();
   }
 
@@ -221,6 +221,7 @@ class UserCouponTest {
     LocalDateTime usedAt = reservedAt.plusMinutes(5);
     return Stream.of(
         Arguments.of(UserCouponStatus.ISSUED, null, null, null),
+        Arguments.of(UserCouponStatus.ISSUED, ORDER_ID, null, null),
         Arguments.of(UserCouponStatus.RESERVED, ORDER_ID, reservedAt, null),
         Arguments.of(UserCouponStatus.USED, ORDER_ID, reservedAt, usedAt),
         Arguments.of(UserCouponStatus.EXPIRED, null, null, null));
@@ -231,7 +232,6 @@ class UserCouponTest {
     LocalDateTime usedAt = reservedAt.plusMinutes(5);
     return Stream.of(
         Arguments.of(null, null, null, null),
-        Arguments.of(UserCouponStatus.ISSUED, ORDER_ID, null, null),
         Arguments.of(UserCouponStatus.ISSUED, null, null, usedAt),
         Arguments.of(UserCouponStatus.RESERVED, null, reservedAt, null),
         Arguments.of(UserCouponStatus.RESERVED, ORDER_ID, null, null),

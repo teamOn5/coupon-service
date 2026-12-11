@@ -56,11 +56,10 @@ class InternalUserCouponReservationControllerTest {
             .contentType("application/json")
             .content(body()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.code").value("COMMON2000"))
-        .andExpect(jsonPath("$.data.userCouponId").value(userCouponId.toString()))
-        .andExpect(jsonPath("$.data.status").value("RESERVED"))
-        .andExpect(jsonPath("$.data.discountAmount").value(3000))
-        .andExpect(jsonPath("$.data.reservedAt").value("2026-12-20T12:00:00"));
+        .andExpect(jsonPath("$.userCouponId").value(userCouponId.toString()))
+        .andExpect(jsonPath("$.status").value("RESERVED"))
+        .andExpect(jsonPath("$.discountAmount").value(3000))
+        .andExpect(jsonPath("$.reservedAt").value("2026-12-20T12:00:00"));
   }
 
   @Test

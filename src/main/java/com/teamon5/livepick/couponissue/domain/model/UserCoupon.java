@@ -103,7 +103,7 @@ public class UserCoupon {
     UserCouponStatus next = expiresAt.isAfter(now)
         ? UserCouponStatus.ISSUED
         : UserCouponStatus.EXPIRED;
-    return changeTo(next, null, null, null, now);
+    return changeTo(next, orderId, null, null, now);
   }
 
   private UserCoupon changeTo(UserCouponStatus nextStatus, UUID nextOrderId,
@@ -135,7 +135,7 @@ public class UserCoupon {
       throw new BusinessException(CouponIssueErrorCode.INVALID_USER_COUPON_STATUS);
     }
     boolean valid = switch (status) {
-      case ISSUED -> orderId == null && usedAt == null;
+      case ISSUED -> reservedAt == null && usedAt == null;
       case RESERVED -> orderId != null && reservedAt != null && usedAt == null;
       case USED -> orderId != null && usedAt != null;
       case EXPIRED -> usedAt == null;

@@ -27,10 +27,10 @@ public class InternalUserCouponReservationController
 
   @Override
   @PostMapping("/{userCouponId}/reservations")
-  public ResponseEntity<ApiResponse<UserCouponReservationResponse>> reserve(
+  public ResponseEntity<UserCouponReservationResponse> reserve(
       @PathVariable UUID userCouponId,
       @Valid @RequestBody UserCouponReservationRequest request) {
-    return ApiResponses.ok(UserCouponReservationResponse.from(userCouponUsageService.reserve(
+    return ResponseEntity.ok(UserCouponReservationResponse.from(userCouponUsageService.reserve(
         userCouponId, request.userId(), request.shopId(), request.orderId(),
         request.orderAmount(), LocalDateTime.now())));
   }
