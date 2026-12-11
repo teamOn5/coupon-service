@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import com.msa.common.core.error.BusinessException;
 import com.msa.common.core.error.ErrorCode;
 import com.teamon5.livepick.couponissue.application.service.UserCouponCommandService;
+import com.teamon5.livepick.couponissue.application.service.UserCouponQueryService;
 import com.teamon5.livepick.couponissue.domain.enums.DiscountType;
 import com.teamon5.livepick.couponissue.domain.enums.IssueSource;
 import com.teamon5.livepick.couponissue.domain.enums.UserCouponStatus;
@@ -21,6 +22,7 @@ import com.teamon5.livepick.couponusage.application.dto.UserCouponReservationRes
 import com.teamon5.livepick.couponusage.domain.exception.CouponUsageErrorCode;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -38,8 +40,9 @@ class UserCouponUsageServiceImplTest {
 
   private final UserCouponCommandService userCouponCommandService =
       mock(UserCouponCommandService.class);
+  private final UserCouponQueryService userCouponQueryService = mock(UserCouponQueryService.class);
   private final UserCouponUsageService service =
-      new UserCouponUsageServiceImpl(userCouponCommandService);
+      new UserCouponUsageServiceImpl(userCouponCommandService, userCouponQueryService);
 
   @Test
   void 발급된_쿠폰을_예약하면_할인액과_RESERVED_상태를_반환하고_저장한다() {
@@ -132,6 +135,45 @@ class UserCouponUsageServiceImplTest {
 
     assertErrorCode(() -> service.reserve(userCouponUuid, USER_ID, SHOP_ID, ORDER_ID,
         new BigDecimal("49900"), NOW), CouponUsageErrorCode.USER_COUPON_NOT_FOUND);
+  }
+
+  @Test
+  void 예약_해제_시각이_지난_예약만_풀어_ISSUED로_되돌린다() {
+    UserCoupon stale = reservedBy(ORDER_ID, NOW.minusMinutes(31));
+    UserCoupon fresh = reservedBy(UUID.randomUUID(), NOW.minusMinutes(10));
+    given(userCouponQueryService.getReservedBefore(NOW.minusMinutes(30)))
+        .willReturn(List.of(stale, fresh));
+    given(userCouponCommandService.getForUpdate(stale.getUserCouponUuid()))
+        .willReturn(Optional.of(stale));
+    given(userCouponCommandService.getForUpdate(fresh.getUserCouponUuid()))
+        .willReturn(Optional.of(fresh));
+    stubSave();
+
+    int released = service.releaseStaleReservations(NOW);
+
+    assertThat(released).isEqualTo(1);
+    verify(userCouponCommandService).save(any(UserCoupon.class));
+  }
+
+  @Test
+  void 사용_완료_처리는_예약한_주문과_같을_때만_USED로_바꾼다() {
+    UserCoupon reserved = reservedBy(ORDER_ID, NOW.minusMinutes(5));
+    stubLocked(reserved);
+    stubSave();
+
+    service.markUsed(reserved.getUserCouponUuid(), ORDER_ID, NOW);
+
+    verify(userCouponCommandService).save(any(UserCoupon.class));
+  }
+
+  @Test
+  void 다른_주문의_사용_처리는_409를_던진다() {
+    UserCoupon reserved = reservedBy(ORDER_ID, NOW.minusMinutes(5));
+    stubLocked(reserved);
+
+    assertErrorCode(
+        () -> service.markUsed(reserved.getUserCouponUuid(), UUID.randomUUID(), NOW),
+        CouponUsageErrorCode.USER_COUPON_NOT_RESERVED);
   }
 
   private void stubLocked(UserCoupon userCoupon) {
