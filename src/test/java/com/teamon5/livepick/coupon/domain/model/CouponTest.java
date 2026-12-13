@@ -114,6 +114,39 @@ class CouponTest {
     assertThat(percent.getDiscountRate()).isEqualTo(new BigDecimal("0.01"));
   }
 
+  @Test
+  void 수정할_이름_설명_최소_주문_금액이_null이면_검사를_통과한다() {
+    Coupon.validateDetailsUpdate(null, null, null);
+  }
+
+  @ParameterizedTest
+  @MethodSource("invalidDetailsUpdates")
+  void 수정할_이름_설명_최소_주문_금액이_규칙을_어기면_예외(String name, String description,
+      BigDecimal minimumOrderAmount, CouponErrorCode errorCode) {
+    assertErrorCode(() -> Coupon.validateDetailsUpdate(name, description, minimumOrderAmount),
+        errorCode);
+  }
+
+  @Test
+  void 수정할_할인_조건이_유형에_맞으면_검사를_통과한다() {
+    Coupon.validateDiscountUpdate(DiscountType.PERCENT, null, RATE, MAX_AMOUNT);
+  }
+
+  @Test
+  void 수정할_할인_조건에_유형이_없으면_INVALID_COUPON_DISCOUNT_예외() {
+    assertErrorCode(() -> Coupon.validateDiscountUpdate(null, null, RATE, null),
+        CouponErrorCode.INVALID_COUPON_DISCOUNT);
+  }
+
+  private static Stream<Arguments> invalidDetailsUpdates() {
+    return Stream.of(
+        Arguments.of(" ", null, null, CouponErrorCode.INVALID_COUPON_NAME),
+        Arguments.of("가".repeat(101), null, null, CouponErrorCode.INVALID_COUPON_NAME),
+        Arguments.of(null, "가".repeat(501), null, CouponErrorCode.INVALID_COUPON_DESCRIPTION),
+        Arguments.of(null, null, new BigDecimal("-1"),
+            CouponErrorCode.INVALID_MINIMUM_ORDER_AMOUNT));
+  }
+
   private static Stream<Arguments> validPercentDiscounts() {
     return Stream.of(
         Arguments.of(RATE, null),

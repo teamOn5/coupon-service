@@ -61,7 +61,8 @@ import org.springframework.stereotype.Service;
 
 - JUnit 5 + AssertJ(`assertThat`)를 쓴다.
 - 메서드명은 한글 + 언더스코어로 쓴다. 예: `code_가_중복되면_예외`
-- Spring 컨텍스트가 필요한 테스트는 `@ActiveProfiles("test")`로 외부 인프라 없이 실행되게 한다.
+- Spring 컨텍스트가 필요한 테스트는 `@ActiveProfiles("test")`를 쓴다. `test` 프로필의 DB는 로컬 MySQL(`localhost:3306/coupon_test`)이므로, DB가 필요한 테스트는 Testcontainers로 띄운다.
+- 헤더로 요청자를 식별하는 `@WebMvcTest`는 `@Import(CommonAuthAutoConfiguration.class)`를 함께 둔다. 자동 설정은 `@WebMvcTest`에 포함되지 않는다.
 - 단위 테스트는 외부 인프라 없이 실행한다. 실제 DB 동작(JPQL, 락, 격리 수준)과 동시성은 Testcontainers로 MySQL·Redis를 띄운 통합 테스트로 확인한다.
 
 ### 동시성 테스트

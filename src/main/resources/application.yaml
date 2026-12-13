@@ -21,6 +21,7 @@ spring:
       hibernate:
         type:
           preferred_uuid_jdbc_type: CHAR
+    show-sql: true
   data:
     redis:
       host: ${SPRING_DATA_REDIS_HOST}

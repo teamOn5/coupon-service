@@ -8,6 +8,9 @@ import com.teamon5.livepick.coupon.infrastructure.mysql.entity.CouponEntity;
 import com.teamon5.livepick.coupon.infrastructure.mysql.mapper.CouponEntityMapper;
 import com.teamon5.livepick.coupon.infrastructure.mysql.repository.CouponEntitySpecifications;
 import com.teamon5.livepick.coupon.infrastructure.mysql.repository.CouponJpaRepository;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -38,6 +41,21 @@ public class CouponRepositoryImpl implements CouponRepository {
   }
 
   @Override
+  public List<Coupon> findAllByIds(Collection<Long> ids) {
+    return couponJpaRepository.findAllById(ids).stream()
+        .map(CouponEntityMapper::toDomain)
+        .toList();
+  }
+
+  @Override
+  public List<Coupon> findAllByNameKeyword(String keyword) {
+    return couponJpaRepository.findAll(CouponEntitySpecifications.search(null, null, keyword))
+        .stream()
+        .map(CouponEntityMapper::toDomain)
+        .toList();
+  }
+
+  @Override
   public PageResult<Coupon> search(List<UUID> couponUuids, DiscountType discountType,
       String keyword, int page, int size) {
     Page<CouponEntity> entities = couponJpaRepository.findAll(
@@ -47,5 +65,19 @@ public class CouponRepositoryImpl implements CouponRepository {
         .map(CouponEntityMapper::toDomain)
         .toList();
     return PageResult.of(coupons, page, size, entities.getTotalElements());
+  }
+
+  @Override
+  public boolean updateDetails(UUID couponUuid, String name, String description,
+      BigDecimal minimumOrderAmount) {
+    return couponJpaRepository.updateDetails(couponUuid, name, description, minimumOrderAmount,
+        LocalDateTime.now()) > 0;
+  }
+
+  @Override
+  public boolean updateDiscount(UUID couponUuid, DiscountType discountType,
+      BigDecimal discountAmount, BigDecimal discountRate, BigDecimal maxDiscountAmount) {
+    return couponJpaRepository.updateDiscount(couponUuid, discountType, discountAmount,
+        discountRate, maxDiscountAmount, LocalDateTime.now()) > 0;
   }
 }

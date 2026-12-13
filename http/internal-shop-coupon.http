@@ -1,0 +1,11 @@
+@host = http://localhost:8102
+@shopCouponId = 33333333-3333-3333-3333-333333333301
+
+### 쿠폰 상세 조회 (내부)
+GET {{host}}/internal/v1/coupons/shops/{{shopCouponId}}
+
+### 쿠폰 상세 조회 (내부) - 없는 쿠폰 (404)
+GET {{host}}/internal/v1/coupons/shops/00000000-0000-0000-0000-000000000000
+
+### 쿠폰 상세 조회 (내부) - 발행 ID 형식 오류 (400)
+GET {{host}}/internal/v1/coupons/shops/not-a-uuid

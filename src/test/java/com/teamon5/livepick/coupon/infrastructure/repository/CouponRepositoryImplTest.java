@@ -2,6 +2,8 @@ package com.teamon5.livepick.coupon.infrastructure.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -93,5 +95,33 @@ class CouponRepositoryImplTest {
         .containsExactly(entity.getCouponUuid());
     assertThat(result.totalElements()).isEqualTo(11);
     assertThat(result.totalPages()).isEqualTo(3);
+  }
+
+  @Test
+  void 정보_수정으로_바뀐_행이_있으면_true_없으면_false를_반환한다() {
+    UUID found = UUID.randomUUID();
+    UUID missing = UUID.randomUUID();
+    given(couponJpaRepository.updateDetails(eq(found), eq("새 이름"), isNull(), isNull(), any()))
+        .willReturn(1);
+    given(couponJpaRepository.updateDetails(eq(missing), eq("새 이름"), isNull(), isNull(),
+        any())).willReturn(0);
+
+    assertThat(repository.updateDetails(found, "새 이름", null, null)).isTrue();
+    assertThat(repository.updateDetails(missing, "새 이름", null, null)).isFalse();
+  }
+
+  @Test
+  void 할인_수정으로_바뀐_행이_있으면_true_없으면_false를_반환한다() {
+    UUID found = UUID.randomUUID();
+    UUID missing = UUID.randomUUID();
+    BigDecimal amount = new BigDecimal("5000");
+    given(couponJpaRepository.updateDiscount(eq(found), eq(DiscountType.FIXED), eq(amount),
+        isNull(), isNull(), any())).willReturn(1);
+    given(couponJpaRepository.updateDiscount(eq(missing), eq(DiscountType.FIXED), eq(amount),
+        isNull(), isNull(), any())).willReturn(0);
+
+    assertThat(repository.updateDiscount(found, DiscountType.FIXED, amount, null, null)).isTrue();
+    assertThat(repository.updateDiscount(missing, DiscountType.FIXED, amount, null, null))
+        .isFalse();
   }
 }

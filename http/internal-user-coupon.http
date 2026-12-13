@@ -1,0 +1,74 @@
+@host = http://localhost:8102
+@shopCouponId = 33333333-3333-3333-3333-333333333301
+@userId = 44444444-4444-4444-4444-444444444401
+@requestId = 55555555-5555-5555-5555-555555555501
+
+### 쿠폰 발급 (내부) - 처음 발급 (201)
+POST {{host}}/internal/v1/shop-coupons/{{shopCouponId}}/claims
+Content-Type: application/json
+
+{
+  "requestId": "{{requestId}}",
+  "userId": "{{userId}}",
+  "source": "SYSTEM"
+}
+
+### 쿠폰 발급 (내부) - 같은 requestId 재요청 (200, 처음 발급 결과)
+POST {{host}}/internal/v1/shop-coupons/{{shopCouponId}}/claims
+Content-Type: application/json
+
+{
+  "requestId": "{{requestId}}",
+  "userId": "{{userId}}",
+  "source": "SYSTEM"
+}
+
+### 쿠폰 발급 (내부) - 라이브 발급에 liveId 누락 (400, COUPON4009)
+POST {{host}}/internal/v1/shop-coupons/{{shopCouponId}}/claims
+Content-Type: application/json
+
+{
+  "requestId": "66666666-6666-6666-6666-666666666601",
+  "userId": "{{userId}}",
+  "source": "LIVE"
+}
+
+### 쿠폰 발급 (내부) - 라이브 발급인데 일반 쿠폰 (400, COUPON40016)
+POST {{host}}/internal/v1/shop-coupons/{{shopCouponId}}/claims
+Content-Type: application/json
+
+{
+  "requestId": "66666666-6666-6666-6666-666666666602",
+  "userId": "{{userId}}",
+  "source": "LIVE",
+  "liveId": "77777777-7777-7777-7777-777777777701"
+}
+
+### 쿠폰 발급 (내부) - 받기 경로(CLAIM)는 받지 않음 (400, COUPON40016)
+POST {{host}}/internal/v1/shop-coupons/{{shopCouponId}}/claims
+Content-Type: application/json
+
+{
+  "requestId": "66666666-6666-6666-6666-666666666603",
+  "userId": "{{userId}}",
+  "source": "CLAIM"
+}
+
+### 쿠폰 발급 (내부) - 없는 발행 쿠폰 (404, COUPON4041)
+POST {{host}}/internal/v1/shop-coupons/00000000-0000-0000-0000-000000000000/claims
+Content-Type: application/json
+
+{
+  "requestId": "66666666-6666-6666-6666-666666666604",
+  "userId": "{{userId}}",
+  "source": "SYSTEM"
+}
+
+### 쿠폰 발급 (내부) - requestId 누락 (400)
+POST {{host}}/internal/v1/shop-coupons/{{shopCouponId}}/claims
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "source": "SYSTEM"
+}

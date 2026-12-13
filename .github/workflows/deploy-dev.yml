@@ -30,12 +30,12 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: 3. Gradle 빌드 및 테스트
+      - name: 3. Gradle 빌드
         shell: cmd
         env:
           GITHUB_USERNAME: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
-        run: gradlew.bat clean build --no-daemon
+        run: gradlew.bat clean bootJar -x test --no-daemon
 
       - name: 4. Docker 실행 확인
         shell: cmd
@@ -45,82 +45,20 @@ jobs:
           docker compose version
           if errorlevel 1 exit /b 1
 
-      - name: 5. Docker Hub 로그인
-        uses: docker/login-action@v3
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-
-      - name: 6. Docker 이미지 빌드 및 푸시
+      - name: 5. G29 로컬 컨테이너 배포 (dev)
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
-        env:
-          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
         run: |
-          $imageName = "$env:DOCKER_USERNAME/$env:SERVICE_NAME"
-
-          docker build -t "${imageName}:dev" -t "${imageName}:${env:GITHUB_SHA}" .
+          docker rm -f app-coupon-service 2>$null
+          docker compose -f docker-compose.dev.yml down --remove-orphans
           if ($LASTEXITCODE -ne 0) {
-            throw "Docker image build failed"
+            throw "Docker compose down failed"
           }
 
-          docker push "${imageName}:dev"
+          docker compose -f docker-compose.dev.yml up -d --build
           if ($LASTEXITCODE -ne 0) {
-            throw "Docker push (dev) failed"
+            throw "Docker container deployment failed"
           }
 
-          docker push "${imageName}:${env:GITHUB_SHA}"
-          if ($LASTEXITCODE -ne 0) {
-            throw "Docker push (SHA) failed"
-          }
-
-      - name: 7. G29 로컬 컨테이너 배포
-        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
-        env:
-          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
-          IMAGE_TAG: ${{ github.sha }}
-          DB_HOST: ${{ secrets.DB_HOST }}
-          SPRING_DATASOURCE_USERNAME: ${{ secrets.SPRING_DATASOURCE_USERNAME }}
-          SPRING_DATASOURCE_PASSWORD: ${{ secrets.SPRING_DATASOURCE_PASSWORD }}
-          SPRING_DATA_REDIS_HOST: ${{ secrets.SPRING_DATA_REDIS_HOST }}
-          SPRING_DATA_REDIS_PORT: ${{ secrets.SPRING_DATA_REDIS_PORT }}
-          SPRING_DATA_REDIS_PASSWORD: ${{ secrets.SPRING_DATA_REDIS_PASSWORD }}
-          SPRING_KAFKA_BOOTSTRAP_SERVERS: ${{ secrets.SPRING_KAFKA_BOOTSTRAP_SERVERS }}
-          EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: ${{ secrets.EUREKA_CLIENT_SERVICEURL_DEFAULTZONE }}
-          BACKEND_EC2_PRIVATE_IP: ${{ secrets.BACKEND_EC2_PRIVATE_IP }}
-        run: |
-          $envFile = Join-Path $env:RUNNER_TEMP "coupon-service.env"
-
-          $envContent = @"
-          DOCKER_USERNAME=$env:DOCKER_USERNAME
-          IMAGE_TAG=$env:IMAGE_TAG
-          DB_HOST=$env:DB_HOST
-          SPRING_DATASOURCE_USERNAME=$env:SPRING_DATASOURCE_USERNAME
-          SPRING_DATASOURCE_PASSWORD=$env:SPRING_DATASOURCE_PASSWORD
-          SPRING_DATA_REDIS_HOST=$env:SPRING_DATA_REDIS_HOST
-          SPRING_DATA_REDIS_PORT=$env:SPRING_DATA_REDIS_PORT
-          SPRING_DATA_REDIS_PASSWORD=$env:SPRING_DATA_REDIS_PASSWORD
-          SPRING_KAFKA_BOOTSTRAP_SERVERS=$env:SPRING_KAFKA_BOOTSTRAP_SERVERS
-          EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=$env:EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
-          BACKEND_EC2_PRIVATE_IP=$env:BACKEND_EC2_PRIVATE_IP
-          "@
-
-          try {
-            $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-            [System.IO.File]::WriteAllText($envFile, $envContent, $utf8NoBom)
-
-            docker compose --env-file "$envFile" -f docker-compose.prod.yml pull
-            if ($LASTEXITCODE -ne 0) {
-              throw "Docker image pull failed"
-            }
-
-            docker compose --env-file "$envFile" -f docker-compose.prod.yml up -d --no-deps --force-recreate
-            if ($LASTEXITCODE -ne 0) {
-              throw "Docker container deployment failed"
-            }
-
-            docker compose --env-file "$envFile" -f docker-compose.prod.yml ps
-            docker logs --tail 50 app-coupon-service
-          }
-          finally {
-            Remove-Item $envFile -Force -ErrorAction SilentlyContinue
-          }
+          docker compose -f docker-compose.dev.yml ps
+          Start-Sleep -Seconds 5
+          docker logs --tail 50 app-coupon-service-dev

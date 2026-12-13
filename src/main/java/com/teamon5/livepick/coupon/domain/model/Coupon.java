@@ -76,6 +76,22 @@ public class Coupon {
     return discount.maxAmount();
   }
 
+  public static void validateDetailsUpdate(String name, String description,
+      BigDecimal minimumOrderAmount) {
+    if (name != null) {
+      validateName(name);
+    }
+    validateDescription(description);
+    if (minimumOrderAmount != null) {
+      validateMinimumOrderAmount(minimumOrderAmount);
+    }
+  }
+
+  public static void validateDiscountUpdate(DiscountType discountType, BigDecimal discountAmount,
+      BigDecimal discountRate, BigDecimal maxDiscountAmount) {
+    new Discount(discountType, discountAmount, discountRate, maxDiscountAmount);
+  }
+
   private static void validateName(String name) {
     if (name == null || name.isBlank() || name.length() > MAX_NAME_LENGTH) {
       throw new BusinessException(CouponErrorCode.INVALID_COUPON_NAME);

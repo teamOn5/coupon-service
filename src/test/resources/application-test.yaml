@@ -5,6 +5,8 @@ spring:
     password: test
   jpa:
     database-platform: org.hibernate.dialect.MySQLDialect
+    hibernate:
+      ddl-auto: none
     properties:
       hibernate:
         boot:
@@ -19,4 +21,8 @@ spring:
 
 eureka:
   client:
+    enabled: false
+
+outbox:
+  relay:
     enabled: false
