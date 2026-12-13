@@ -10,6 +10,7 @@ import com.teamon5.livepick.couponissue.presentation.dto.UserCouponIssueResponse
 import jakarta.validation.Valid;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,11 +27,12 @@ public class InternalUserCouponController implements InternalUserCouponControlle
 
   @Override
   @PostMapping
-  public ResponseEntity<ApiResponse<UserCouponIssueResponse>> issueUserCoupon(
+  public ResponseEntity<UserCouponIssueResponse> issueUserCoupon(
       @PathVariable UUID shopCouponId,
       @Valid @RequestBody UserCouponIssueRequest request) {
     UserCouponIssueResult result = userCouponIssueFacade.issue(request.toCommand(shopCouponId));
     UserCouponIssueResponse response = UserCouponIssueResponse.from(result);
-    return result.firstIssue() ? ApiResponses.created(response) : ApiResponses.ok(response);
+    return result.firstIssue() ? ResponseEntity.status(HttpStatus.CREATED).body(response)
+        : ResponseEntity.ok(response);
   }
 }

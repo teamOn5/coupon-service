@@ -17,6 +17,12 @@ public interface UserCouponRepository {
 
   Optional<UserCoupon> findByIssueRequestId(UUID issueRequestId);
 
+  Optional<UserCoupon> findForUpdateByUserCouponUuid(UUID userCouponUuid);
+
+  List<UserCoupon> findForUpdateByOrderId(UUID orderId);
+
+  List<UserCoupon> findReservedBefore(LocalDateTime reservedAt);
+
   List<Long> findIssuedShopCouponIds(UUID userId, Collection<Long> shopCouponIds);
 
   long countByShopCouponIdAndUserId(Long shopCouponId, UUID userId);

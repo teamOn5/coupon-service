@@ -57,13 +57,13 @@ class InternalUserCouponControllerTest {
 
     mockMvc.perform(post(PATH).contentType("application/json").content(BODY))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.data.userCouponId").value(userCoupon.getUserCouponUuid().toString()))
-        .andExpect(jsonPath("$.data.shopCouponId").value(SHOP_COUPON_ID.toString()))
-        .andExpect(jsonPath("$.data.couponName").value("내부 발급 3,000원"))
-        .andExpect(jsonPath("$.data.discountType").value("FIXED"))
-        .andExpect(jsonPath("$.data.discountAmount").value(3000))
-        .andExpect(jsonPath("$.data.status").value("ISSUED"))
-        .andExpect(jsonPath("$.data.source").value("SYSTEM"));
+        .andExpect(jsonPath("$.userCouponId").value(userCoupon.getUserCouponUuid().toString()))
+        .andExpect(jsonPath("$.shopCouponId").value(SHOP_COUPON_ID.toString()))
+        .andExpect(jsonPath("$.couponName").value("내부 발급 3,000원"))
+        .andExpect(jsonPath("$.discountType").value("FIXED"))
+        .andExpect(jsonPath("$.discountAmount").value(3000))
+        .andExpect(jsonPath("$.status").value("ISSUED"))
+        .andExpect(jsonPath("$.source").value("SYSTEM"));
   }
 
   @Test
@@ -73,7 +73,7 @@ class InternalUserCouponControllerTest {
 
     mockMvc.perform(post(PATH).contentType("application/json").content(BODY))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.shopCouponId").value(SHOP_COUPON_ID.toString()));
+        .andExpect(jsonPath("$.shopCouponId").value(SHOP_COUPON_ID.toString()));
   }
 
   @Test

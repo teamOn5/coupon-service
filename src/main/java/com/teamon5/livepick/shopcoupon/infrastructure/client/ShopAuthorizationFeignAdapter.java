@@ -22,7 +22,7 @@ public class ShopAuthorizationFeignAdapter implements ShopAuthorizationClient {
   public Optional<ShopRole> findShopRole(UUID shopId, UUID userId) {
     try {
       return Optional.ofNullable(
-          shopPermissionFeignClient.getPermissions(shopId, userId, userId).data().role());
+          shopPermissionFeignClient.getPermissions(shopId, userId, userId).getBody().role());
     } catch (FeignException e) {
       if (e.status() == 403 || e.status() == 404) {
         return Optional.empty();

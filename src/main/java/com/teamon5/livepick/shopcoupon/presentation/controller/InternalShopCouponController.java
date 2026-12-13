@@ -22,9 +22,9 @@ public class InternalShopCouponController implements InternalShopCouponControlle
 
   @Override
   @GetMapping("/{shopCouponId}")
-  public ResponseEntity<ApiResponse<InternalShopCouponDetailResponse>> getShopCoupon(
+  public ResponseEntity<InternalShopCouponDetailResponse> getShopCoupon(
       @PathVariable UUID shopCouponId) {
-    return ApiResponses.ok(InternalShopCouponDetailResponse.from(
+    return ResponseEntity.ok(InternalShopCouponDetailResponse.from(
         shopCouponQueryService.getShopCoupon(shopCouponId)));
   }
 }

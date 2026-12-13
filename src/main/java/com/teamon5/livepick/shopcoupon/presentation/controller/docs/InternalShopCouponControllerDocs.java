@@ -22,6 +22,6 @@ public interface InternalShopCouponControllerDocs {
       @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404",
           description = "발행 없음, 삭제된 발행 포함 (COUPON4041)")
   })
-  ResponseEntity<ApiResponse<InternalShopCouponDetailResponse>> getShopCoupon(
+  ResponseEntity<InternalShopCouponDetailResponse> getShopCoupon(
       @Parameter(description = "발행 ID (UUID)", required = true) UUID shopCouponId);
 }

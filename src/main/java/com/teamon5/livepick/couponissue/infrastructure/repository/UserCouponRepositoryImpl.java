@@ -47,6 +47,28 @@ public class UserCouponRepositoryImpl implements UserCouponRepository {
   }
 
   @Override
+  public Optional<UserCoupon> findForUpdateByUserCouponUuid(UUID userCouponUuid) {
+    return userCouponJpaRepository.findForUpdateByUserCouponUuid(userCouponUuid)
+        .map(UserCouponEntityMapper::toDomain);
+  }
+
+  @Override
+  public List<UserCoupon> findForUpdateByOrderId(UUID orderId) {
+    return userCouponJpaRepository.findForUpdateByOrderId(orderId).stream()
+        .map(UserCouponEntityMapper::toDomain)
+        .toList();
+  }
+
+  @Override
+  public List<UserCoupon> findReservedBefore(LocalDateTime reservedAt) {
+    return userCouponJpaRepository.findByStatusAndReservedAtBefore(UserCouponStatus.RESERVED,
+            reservedAt)
+        .stream()
+        .map(UserCouponEntityMapper::toDomain)
+        .toList();
+  }
+
+  @Override
   public List<Long> findIssuedShopCouponIds(UUID userId, Collection<Long> shopCouponIds) {
     return userCouponJpaRepository.findShopCouponIdsByUserId(userId, shopCouponIds);
   }

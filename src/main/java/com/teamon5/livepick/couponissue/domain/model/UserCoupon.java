@@ -81,6 +81,38 @@ public class UserCoupon {
     return status;
   }
 
+  public UserCoupon reserve(UUID orderId, LocalDateTime now) {
+    if (status != UserCouponStatus.ISSUED) {
+      throw new BusinessException(CouponIssueErrorCode.INVALID_USER_COUPON_STATUS);
+    }
+    return changeTo(UserCouponStatus.RESERVED, orderId, now, null, now);
+  }
+
+  public UserCoupon markUsed(LocalDateTime now) {
+    if (status != UserCouponStatus.RESERVED) {
+      throw new BusinessException(CouponIssueErrorCode.INVALID_USER_COUPON_STATUS);
+    }
+    return changeTo(UserCouponStatus.USED, orderId, reservedAt, now, now);
+  }
+
+  // 되돌릴 때 기간이 지났으면 ISSUED가 아니라 EXPIRED가 된다.
+  public UserCoupon release(LocalDateTime now) {
+    if (status != UserCouponStatus.RESERVED && status != UserCouponStatus.USED) {
+      throw new BusinessException(CouponIssueErrorCode.INVALID_USER_COUPON_STATUS);
+    }
+    UserCouponStatus next = expiresAt.isAfter(now)
+        ? UserCouponStatus.ISSUED
+        : UserCouponStatus.EXPIRED;
+    return changeTo(next, orderId, null, null, now);
+  }
+
+  private UserCoupon changeTo(UserCouponStatus nextStatus, UUID nextOrderId,
+      LocalDateTime nextReservedAt, LocalDateTime nextUsedAt, LocalDateTime now) {
+    return restore(id, userCouponUuid, shopCouponId, userId, shopId, couponSnapshot, nextStatus,
+        source, liveId, issueRequestId, nextOrderId, issuedAt, expiresAt, nextReservedAt,
+        nextUsedAt, now);
+  }
+
   private static void validateSource(IssueSource source, UUID liveId) {
     boolean valid = source == IssueSource.LIVE
         ? liveId != null
@@ -103,7 +135,7 @@ public class UserCoupon {
       throw new BusinessException(CouponIssueErrorCode.INVALID_USER_COUPON_STATUS);
     }
     boolean valid = switch (status) {
-      case ISSUED -> orderId == null && usedAt == null;
+      case ISSUED -> reservedAt == null && usedAt == null;
       case RESERVED -> orderId != null && reservedAt != null && usedAt == null;
       case USED -> orderId != null && usedAt != null;
       case EXPIRED -> usedAt == null;
