@@ -1,14 +1,6 @@
 name: CI workflow
 
 on:
-  push:
-    branches:
-      - 'feat/**'
-      - 'fix/**'
-      - 'refactor/**'
-      - 'hotfix/**'
-      - 'chore/**'
-      - 'test/**'
   pull_request:
     branches: [ "develop", "main" ]
 
