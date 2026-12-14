@@ -21,12 +21,12 @@ public class ShopAuthorizationFeignAdapter implements ShopAuthorizationClient {
   @Override
   public Optional<ShopRole> findShopRole(UUID shopId, UUID userId) {
     try {
-      return Optional.ofNullable(
-          shopPermissionFeignClient.getPermissions(shopId, userId, userId).getBody().role());
+      return Optional.ofNullable(shopPermissionFeignClient.getPermission(shopId, userId).getBody())
+          .map(ShopPermissionResponse::shopRole);
+    } catch (FeignException.NotFound | FeignException.Forbidden e) {
+      // 쇼핑몰 관리자가 아니면 shop-service가 역할 대신 403·404로 응답한다.
+      return Optional.empty();
     } catch (FeignException e) {
-      if (e.status() == 403 || e.status() == 404) {
-        return Optional.empty();
-      }
       throw new BusinessException(CommonErrorCode.EXTERNAL_SERVICE_ERROR, e);
     }
   }

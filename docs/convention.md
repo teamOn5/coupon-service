@@ -36,9 +36,9 @@
 ### 판매자 API 권한 확인
 
 - 조회(GET)는 쇼핑몰 관리자 권한을 확인하지 않는다. 판매자는 쇼핑몰 서비스의 내 쇼핑몰 목록(관리자 권한이 있는 쇼핑몰만 노출)에서 진입하고, 프론트가 진입 경로를 제한한다. 조회마다 shop-service를 호출하면 응답이 느려지기 때문이다.
-- 생성·수정·삭제(POST, PUT, PATCH, DELETE)는 shop-service에 `shopId`와 `X-User-Id`를 보내 쇼핑몰 관리자인지 확인한 뒤 처리한다. 관리자가 아니면 403으로 응답한다.
-  - 요청자 ID는 들어올 때 `X-Account-Id`로 받고(`@CurrentUser`), shop-service로 나갈 때는 아직 `X-User-Id`를 쓴다. shop-service 쪽 계약은 후속 작업에서 맞춘다.
-  - 호출: `GET /api/v1/internal/shops/{shopUuid}/admins/{shopAdminId}/permissions`로 쇼핑몰 역할(`ShopRole`)을 받는다.
+- 생성·수정·삭제(POST, PUT, PATCH, DELETE)는 shop-service에 `shopId`와 요청자 ID를 보내 쇼핑몰 관리자인지 확인한 뒤 처리한다. 관리자가 아니면 403으로 응답한다.
+  - 요청자 ID는 들어올 때 `X-Account-Id`로 받고(`@CurrentUser`), shop-service로 나갈 때는 경로 변수 `shopAdminId`로 보낸다. 헤더는 보내지 않는다(live-service와 같은 계약).
+  - 호출: `GET /api/v1/internal/shops/{shopUuid}/admins/{shopAdminId}/permissions`로 쇼핑몰 역할을 받는다. 응답 본문은 `{"shopRole": "OWNER"}` 형식이고, 역할 필드는 `shopRole`이다.
   - 역할: 관리자(`MEMBER`)와 오너(`OWNER`)는 생성·조회·수정을 할 수 있고, 삭제와 관리자 관리는 오너만 할 수 있다.
   - shop-service가 403·404로 응답하면 역할이 없는 것으로 보고 403(`COMMON4030`), 그 외 오류는 502(`COMMON5020`)로 응답한다.
   - 권한 확인은 Facade 흐름의 맨 앞에서 하고, 외부 호출이므로 락과 트랜잭션 밖에서 한다.
@@ -83,7 +83,7 @@
 ## 내부 API / FeignClient
 
 - `@EnableFeignClients`는 `CouponServiceApplication`에 선언되어 있다.
-- 현재 Feign 호출(`ShopPermissionFeignClient`)은 `X-User-Id`만 보내고, 내부 토큰 인터셉터는 연결하지 않았다. common-auth에는 Feign 인터셉터가 없으므로 `InternalTokenSigner`를 감싼 `RequestInterceptor`를 직접 만든다.
+- 현재 Feign 호출(`ShopPermissionFeignClient`)은 경로 변수만 보내고, 내부 토큰 인터셉터는 연결하지 않았다. common-auth에는 Feign 인터셉터가 없으므로 `InternalTokenSigner`를 감싼 `RequestInterceptor`를 직접 만든다.
 - 외부 서비스 호출은 `application/client`에 인터페이스(예: `ShopAuthorizationClient`)를 두고, Service는 이 인터페이스에만 의존한다.
 - FeignClient(`@FeignClient` 인터페이스)와 이를 감싸 `application/client` 인터페이스를 구현하는 어댑터는 `infrastructure/client`에 둔다.
 - 호출 대상은 Eureka 서비스 이름으로 지정한다. 예: `@FeignClient(name = "shop-service")`
