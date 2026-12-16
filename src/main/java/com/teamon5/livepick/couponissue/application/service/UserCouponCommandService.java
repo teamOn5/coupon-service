@@ -13,7 +13,7 @@ import java.util.UUID;
 public interface UserCouponCommandService {
 
   UserCoupon claim(UUID userId, ShopCouponClaimTarget target, CouponResult coupon,
-      LocalDateTime now);
+      UUID issueRequestId, LocalDateTime now);
 
   UserCoupon issue(UserCouponIssueCommand command, ShopCouponIssueTarget target,
       CouponResult coupon, LocalDateTime now);

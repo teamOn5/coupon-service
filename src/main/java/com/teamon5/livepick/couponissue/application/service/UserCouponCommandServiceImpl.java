@@ -30,10 +30,11 @@ public class UserCouponCommandServiceImpl implements UserCouponCommandService {
   @Override
   @Transactional
   public UserCoupon claim(UUID userId, ShopCouponClaimTarget target, CouponResult coupon,
-      LocalDateTime now) {
+      UUID issueRequestId, LocalDateTime now) {
     validatePerUserLimit(target.shopCouponId(), userId, target.perUserLimit());
     return userCouponRepository.save(UserCoupon.create(target.shopCouponId(), userId,
-        target.shopId(), toSnapshot(coupon), IssueSource.CLAIM, null, null, now, target.endAt()));
+        target.shopId(), toSnapshot(coupon), IssueSource.CLAIM, null, issueRequestId, now,
+        target.endAt()));
   }
 
   @Override
