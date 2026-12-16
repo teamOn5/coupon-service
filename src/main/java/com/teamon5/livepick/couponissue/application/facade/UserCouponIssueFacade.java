@@ -2,6 +2,7 @@ package com.teamon5.livepick.couponissue.application.facade;
 
 import com.teamon5.livepick.coupon.application.dto.CouponResult;
 import com.teamon5.livepick.coupon.application.service.CouponQueryService;
+import com.teamon5.livepick.couponissue.application.client.ShopCouponIssueLock;
 import com.teamon5.livepick.couponissue.application.dto.UserCouponIssueCommand;
 import com.teamon5.livepick.couponissue.application.dto.UserCouponIssueResult;
 import com.teamon5.livepick.couponissue.application.service.UserCouponCommandService;
@@ -14,7 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 @RequiredArgsConstructor
@@ -24,10 +25,18 @@ public class UserCouponIssueFacade {
   private final ShopCouponQueryService shopCouponQueryService;
   private final CouponQueryService couponQueryService;
   private final UserCouponCommandService userCouponCommandService;
+  private final ShopCouponIssueLock shopCouponIssueLock;
+  private final TransactionTemplate transactionTemplate;
+
+  // 일반 발급과 같은 쇼핑몰 쿠폰 락을 쓴다. 락은 트랜잭션 밖에서 잡고 커밋이 끝난 뒤에 푼다.
+  // 라이브에서 몰리는 요청은 트랜잭션을 열기 전에 락에서 기다리므로 DB 커넥션을 잡지 않는다.
+  public UserCouponIssueResult issue(UserCouponIssueCommand command) {
+    return shopCouponIssueLock.executeWithLock(command.shopCouponUuid(),
+        () -> transactionTemplate.execute(status -> issueInTransaction(command)));
+  }
 
   // 쿠폰 행을 먼저 잠가야 같은 requestId의 동시 요청이 직렬화되어, 뒤 요청이 앞 요청의 커밋 결과를 재발급 대신 받는다.
-  @Transactional
-  public UserCouponIssueResult issue(UserCouponIssueCommand command) {
+  private UserCouponIssueResult issueInTransaction(UserCouponIssueCommand command) {
     LocalDateTime now = LocalDateTime.now();
     shopCouponCommandService.lockForIssue(command.shopCouponUuid());
     Optional<UserCoupon> issued = userCouponCommandService.findByIssueRequestId(
