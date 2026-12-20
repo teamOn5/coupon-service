@@ -1,0 +1,81 @@
+name: Deploy (perf) to GCP
+
+on:
+  push:
+    branches: [ "perf" ]
+  workflow_dispatch:
+
+env:
+  SERVICE_NAME: coupon-service
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: coupon-service-perf-deploy
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. 코드 체크아웃
+        uses: actions/checkout@v4
+
+      - name: 2. JDK 17 설치
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: 3. Gradle 빌드
+        env:
+          GITHUB_USERNAME: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x gradlew
+          ./gradlew clean bootJar -x test
+
+      - name: 4. Docker Hub 로그인
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: 5. Docker 이미지 빌드 및 푸시
+        run: |
+          IMAGE_NAME=${{ secrets.DOCKER_USERNAME }}/${{ env.SERVICE_NAME }}
+          docker build -t $IMAGE_NAME:perf-${{ github.sha }} .
+          docker push $IMAGE_NAME:perf-${{ github.sha }}
+
+      - name: 6. GCP 앱 VM 배포 (livepick-app)
+        env:
+          GCP_APP_HOST: ${{ secrets.GCP_APP_HOST }}
+          GCP_APP_USER: ${{ secrets.GCP_APP_USER }}
+          GCP_APP_SSH_KEY: ${{ secrets.GCP_APP_SSH_KEY }}
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          IMAGE_TAG: perf-${{ github.sha }}
+        run: |
+          set -e
+          mkdir -p ~/.ssh
+          printf '%s\n' "$GCP_APP_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new $GCP_APP_USER@$GCP_APP_HOST"
+          $SSH "IMAGE_REPO=$DOCKER_USERNAME/coupon-service IMAGE_TAG=$IMAGE_TAG bash -s" <<'REMOTE'
+          set -e
+          cd /opt/livepick/app
+          # coupon-service 이미지(계정 경로 + 태그)만 교체한다. .env와 다른 서비스는 건드리지 않는다.
+          sudo sed -i -E "s|image: [^ ]*/coupon-service:[^ ]*|image: ${IMAGE_REPO}:${IMAGE_TAG}|" docker-compose.coupon.yml
+          F="-f docker-compose.gw.yml -f docker-compose.auth.yml -f docker-compose.live.yml -f docker-compose.coupon.yml -f docker-compose.shop.yml -f docker-compose.product.yml -f docker-compose.utility.yml --env-file .env"
+          sudo docker compose $F pull coupon-service
+          sudo docker compose $F up -d --no-deps coupon-service
+          for i in $(seq 1 40); do
+            code=$(curl -s -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8102/actuator/health || true)
+            if [ "$code" = "200" ]; then echo "coupon-service healthy ($IMAGE_TAG)"; break; fi
+            sleep 5
+          done
+          if [ "$code" != "200" ]; then echo "coupon-service not healthy after deploy"; sudo docker logs --tail 40 app-coupon-service; exit 1; fi
+          sudo docker image prune -f >/dev/null
+          REMOTE
