@@ -3,6 +3,9 @@ package com.teamon5.livepick.couponissue.infrastructure.redis;
 import com.msa.common.core.error.BusinessException;
 import com.teamon5.livepick.couponissue.application.client.ShopCouponIssueLock;
 import com.teamon5.livepick.couponissue.domain.exception.CouponIssueErrorCode;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -28,27 +31,45 @@ public class RedisShopCouponIssueLock implements ShopCouponIssueLock {
       """, Long.class);
 
   private final StringRedisTemplate redisTemplate;
+  private final MeterRegistry meterRegistry;
 
   @Override
-  public <T> T executeWithLock(UUID shopCouponUuid, Supplier<T> action) {
-    String key = "lock:shop-coupon:claim:" + shopCouponUuid;
+  public <T> T executeWithLock(String key, Supplier<T> action) {
     String token = UUID.randomUUID().toString();
+    long acquiredAt = System.nanoTime();
     acquire(key, token);
     try {
       return action.get();
     } finally {
       redisTemplate.execute(RELEASE_SCRIPT, List.of(key), token);
+      Timer.builder("coupon.claim.lock.hold").register(meterRegistry)
+          .record(Duration.ofNanos(System.nanoTime() - acquiredAt));
     }
   }
 
   private void acquire(String key, String token) {
-    long deadline = System.nanoTime() + WAIT.toNanos();
+    long startedAt = System.nanoTime();
+    long deadline = startedAt + WAIT.toNanos();
     while (!Boolean.TRUE.equals(redisTemplate.opsForValue().setIfAbsent(key, token, LEASE))) {
       if (System.nanoTime() >= deadline) {
+        countAcquire("timeout");
+        recordWait(startedAt);
         throw new BusinessException(CouponIssueErrorCode.CLAIM_LOCK_BUSY);
       }
       pause();
     }
+    countAcquire("success");
+    recordWait(startedAt);
+  }
+
+  private void countAcquire(String result) {
+    Counter.builder("coupon.claim.lock.acquire").tag("result", result)
+        .register(meterRegistry).increment();
+  }
+
+  private void recordWait(long startedAt) {
+    Timer.builder("coupon.claim.lock.wait").register(meterRegistry)
+        .record(Duration.ofNanos(System.nanoTime() - startedAt));
   }
 
   private void pause() {
