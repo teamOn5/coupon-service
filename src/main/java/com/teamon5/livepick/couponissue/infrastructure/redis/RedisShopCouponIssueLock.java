@@ -36,8 +36,8 @@ public class RedisShopCouponIssueLock implements ShopCouponIssueLock {
   @Override
   public <T> T executeWithLock(String key, Supplier<T> action) {
     String token = UUID.randomUUID().toString();
-    long acquiredAt = System.nanoTime();
     acquire(key, token);
+    long acquiredAt = System.nanoTime();
     try {
       return action.get();
     } finally {
