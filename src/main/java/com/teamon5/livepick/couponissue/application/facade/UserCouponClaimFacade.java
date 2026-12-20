@@ -45,7 +45,8 @@ public class UserCouponClaimFacade {
   public UserCouponClaimResult claimGeneralCoupon(UUID userId, UUID shopCouponUuid) {
     validateLoggedIn(userId);
     return shopCouponIssueLock.executeWithLock(lockKey(userId, shopCouponUuid),
-        () -> transactionTemplate.execute(status -> claimInTransaction(userId, shopCouponUuid)));
+        () -> timed("coupon.claim.tx.execute",
+            () -> transactionTemplate.execute(status -> claimInTransaction(userId, shopCouponUuid))));
   }
 
   private String lockKey(UUID userId, UUID shopCouponUuid) {
