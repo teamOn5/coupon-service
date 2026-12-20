@@ -40,6 +40,12 @@ public class UserCouponClaimFacade {
   @Value("${coupon.claim.lock-scope:COUPON}")
   private String lockScope;
 
+  // 실험용 설정. STOCK_FIRST(기존) 또는 STOCK_LAST(재고 UPDATE를 마지막에 두어 행 잠금 구간을 줄인다).
+  private static final String STOCK_LAST = "STOCK_LAST";
+
+  @Value("${coupon.claim.stock-update-order:STOCK_FIRST}")
+  private String stockUpdateOrder;
+
   // 락은 트랜잭션 밖에서 잡고 커밋이 끝난 뒤에 푼다. 락을 먼저 얻은 뒤 트랜잭션을 열기 때문에
   // 앞선 요청의 커밋 결과를 항상 본다.
   public UserCouponClaimResult claimGeneralCoupon(UUID userId, UUID shopCouponUuid) {
@@ -59,15 +65,36 @@ public class UserCouponClaimFacade {
       LocalDateTime now = LocalDateTime.now();
       ShopCouponClaimTarget target = timed("coupon.claim.target",
           () -> shopCouponQueryService.getClaimTarget(shopCouponUuid, now));
-      timedRun("coupon.claim.stock.update",
-          () -> shopCouponCommandService.increaseIssuedQuantity(target.shopCouponId()));
-      CouponResult coupon = timed("coupon.claim.policy.query",
-          () -> couponQueryService.getCouponsByIds(List.of(target.couponId()))
-              .get(target.couponId()));
-      UserCoupon userCoupon = timed("coupon.claim.user.claim",
-          () -> userCouponCommandService.claim(userId, target, coupon, now));
-      return UserCouponClaimResult.of(userCoupon, target.shopCouponUuid());
+      if (STOCK_LAST.equals(stockUpdateOrder)) {
+        return claimStockLast(userId, target, now);
+      }
+      return claimStockFirst(userId, target, now);
     });
+  }
+
+  // 기존 순서: 재고 UPDATE(행 잠금) 후 정책 조회와 사용자 쿠폰 저장. 잠금이 커밋까지 길게 유지된다.
+  private UserCouponClaimResult claimStockFirst(UUID userId, ShopCouponClaimTarget target,
+      LocalDateTime now) {
+    timedRun("coupon.claim.stock.update",
+        () -> shopCouponCommandService.increaseIssuedQuantity(target.shopCouponId()));
+    CouponResult coupon = timed("coupon.claim.policy.query",
+        () -> couponQueryService.getCouponsByIds(List.of(target.couponId())).get(target.couponId()));
+    UserCoupon userCoupon = timed("coupon.claim.user.claim",
+        () -> userCouponCommandService.claim(userId, target, coupon, now));
+    return UserCouponClaimResult.of(userCoupon, target.shopCouponUuid());
+  }
+
+  // 새 순서: 읽기와 사용자 쿠폰 저장을 먼저 하고 재고 UPDATE(행 잠금)를 마지막에 한다.
+  // 재고가 없으면 SOLD_OUT 예외로 트랜잭션 전체가 롤백되므로 저장된 사용자 쿠폰도 남지 않는다.
+  private UserCouponClaimResult claimStockLast(UUID userId, ShopCouponClaimTarget target,
+      LocalDateTime now) {
+    CouponResult coupon = timed("coupon.claim.policy.query",
+        () -> couponQueryService.getCouponsByIds(List.of(target.couponId())).get(target.couponId()));
+    UserCoupon userCoupon = timed("coupon.claim.user.claim",
+        () -> userCouponCommandService.claim(userId, target, coupon, now));
+    timedRun("coupon.claim.stock.update",
+        () -> shopCouponCommandService.increaseIssuedQuantity(target.shopCouponId()));
+    return UserCouponClaimResult.of(userCoupon, target.shopCouponUuid());
   }
 
   private <T> T timed(String name, Supplier<T> action) {
