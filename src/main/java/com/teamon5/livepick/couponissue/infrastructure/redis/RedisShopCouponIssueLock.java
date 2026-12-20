@@ -41,7 +41,10 @@ public class RedisShopCouponIssueLock implements ShopCouponIssueLock {
     try {
       return action.get();
     } finally {
+      long releaseStartedAt = System.nanoTime();
       redisTemplate.execute(RELEASE_SCRIPT, List.of(key), token);
+      Timer.builder("coupon.claim.lock.release").register(meterRegistry)
+          .record(Duration.ofNanos(System.nanoTime() - releaseStartedAt));
       Timer.builder("coupon.claim.lock.hold").register(meterRegistry)
           .record(Duration.ofNanos(System.nanoTime() - acquiredAt));
     }
