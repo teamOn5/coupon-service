@@ -50,7 +50,7 @@ class RedisShopCouponIssueLockTest {
   void 작업이_정상_종료되면_락이_해제된다() {
     UUID shopCouponUuid = UUID.randomUUID();
 
-    String result = shopCouponIssueLock.executeWithLock(shopCouponUuid, () -> "완료");
+    String result = shopCouponIssueLock.executeWithLock(lockKey(shopCouponUuid), () -> "완료");
 
     assertThat(result).isEqualTo("완료");
     assertThat(redisTemplate.hasKey(lockKey(shopCouponUuid))).isFalse();
@@ -60,7 +60,7 @@ class RedisShopCouponIssueLockTest {
   void 작업이_예외로_끝나도_락이_해제된다() {
     UUID shopCouponUuid = UUID.randomUUID();
 
-    assertThatThrownBy(() -> shopCouponIssueLock.executeWithLock(shopCouponUuid, () -> {
+    assertThatThrownBy(() -> shopCouponIssueLock.executeWithLock(lockKey(shopCouponUuid), () -> {
       throw new IllegalStateException("실패");
     })).isInstanceOf(IllegalStateException.class);
 
@@ -73,7 +73,8 @@ class RedisShopCouponIssueLockTest {
     redisTemplate.opsForValue().set(lockKey(shopCouponUuid), "other-owner",
         Duration.ofSeconds(30));
 
-    assertThatThrownBy(() -> shopCouponIssueLock.executeWithLock(shopCouponUuid, () -> "실행"))
+    assertThatThrownBy(
+        () -> shopCouponIssueLock.executeWithLock(lockKey(shopCouponUuid), () -> "실행"))
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode")
         .isEqualTo(CouponIssueErrorCode.CLAIM_LOCK_BUSY);
